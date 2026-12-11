@@ -185,6 +185,20 @@
             border: 1px solid var(--border);
         }
 
+        .tag-count {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(13, 13, 15, 0.82);
+            backdrop-filter: blur(6px);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
         .card-info {
             padding: 10px;
             display: flex;
@@ -266,13 +280,65 @@
             cursor: pointer;
         }
 
+        /* Галерея в деталях товару */
+        .gallery-wrap {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
         .detail-img {
             width: 100%;
-            max-height: 360px;
+            max-height: 340px;
             object-fit: contain;
             background: #000;
             border-radius: 16px;
-            margin-bottom: 14px;
+            display: block;
+        }
+
+        .gallery-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(13, 13, 15, 0.75);
+            color: #fff;
+            border: 1px solid var(--border);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gallery-prev { left: 10px; }
+        .gallery-next { right: 10px; }
+
+        .thumbs-row {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            scrollbar-width: none;
+        }
+        .thumbs-row::-webkit-scrollbar { display: none; }
+
+        .thumb-item {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 2px solid transparent;
+            opacity: 0.65;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .thumb-item.active {
+            border-color: #fff;
+            opacity: 1;
         }
 
         .detail-price {
@@ -343,13 +409,41 @@
         }
         .field textarea { min-height: 80px; resize: vertical; }
 
-        .preview-box {
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .preview-card {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+        }
+
+        .preview-card img {
             width: 100%;
-            max-height: 180px;
+            height: 100%;
             object-fit: cover;
-            border-radius: 12px;
-            margin-top: 8px;
-            display: none;
+        }
+
+        .remove-photo-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.78);
+            color: #fff;
+            border: none;
+            font-size: 13px;
+            line-height: 1;
+            cursor: pointer;
         }
 
         .agree-row {
@@ -474,9 +568,9 @@
             </div>
 
             <div class="field">
-                <label>Фото товару (будь-який формат та розмір) *</label>
-                <input type="file" id="itemPhoto" accept="image/*" onchange="previewSelectedPhoto(event)">
-                <img id="photoPreview" class="preview-box" alt="Прев'ю">
+                <label id="photoLabel">Фото товару: від 1 до 8 фото (будь-який формат та розмір) *</label>
+                <input type="file" id="itemPhoto" accept="image/*" multiple onchange="handlePhotoSelection(event)">
+                <div class="preview-grid" id="photoPreviewGrid"></div>
             </div>
 
             <div class="agree-row">
@@ -498,7 +592,7 @@
             <div class="rules-list">
                 <p><b>1. Статус платформи:</b> Додаток є інформаційним майданчиком. Продавці несуть повну відповідальність за достовірність опису, наявність та якість товару.</p>
                 <p><b>2. Заборонені товари та слова:</b> Суворо заборонено публікувати зброю, наркотичні чи психотропні речовини, лікарські препарати, підроблені документи, банківські картки, а також відвертий шахрайський контент або спам.</p>
-                <p><b>3. Вимоги до фото:</b> Заборонено завантажувати чужі фото з інтернету під виглядом власних речей, матеріали 18+, сцени насильства, шок-контент або зображення з рекламою сторонніх ресурсів.</p>
+                <p><b>3. Вимоги до фото:</b> Дозволено від 1 до 8 фото на товар. Заборонено завантажувати чужі фото з інтернету під виглядом власних речей, матеріали 18+, сцени насильства, шок-контент або зображення з рекламою сторонніх ресурсів.</p>
                 <p><b>4. Модерація та санкції:</b> Адміністрація має право без попередження видалити будь-яке оголошення, що порушує правила або викликає обґрунтовані скарги користувачів.</p>
                 <p><b>5. Безпечні угоди:</b> Рекомендуємо перевіряти товар при отриманні (накладений платіж) та не переказувати повну передоплату незнайомим продавцям без перевірки репутації.</p>
             </div>
@@ -517,12 +611,11 @@
     </div>
 
     <script>
-        // ==========================================
-        // НАЛАШТУВАННЯ ПІДКЛЮЧЕННЯ
-        // ==========================================
         const SUPABASE_URL = 'https://lksttsigopvrluhonstt.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_8RNGFOcxuDolMvFfP0A1mQ_NyQE98Ij';
         const ADMIN_USERNAME = 'grom_7777_77';
+        const MIN_PHOTOS = 1;
+        const MAX_PHOTOS = 8;
 
         const BANNED_WORDS = [
             'нарко', 'меф', 'амф', 'шишки', 'гашиш', 'закладки', 'клад',
@@ -551,7 +644,16 @@
         let allProducts = [];
         let ownerFilter = 'all';
         let catFilter = 'Всі';
-        let selectedFile = null;
+        let selectedFiles = [];
+        let activeDetailPhotos = [];
+        let activePhotoIndex = 0;
+
+        function getProductPhotos(item) {
+            if (Array.isArray(item.images) && item.images.length > 0) {
+                return item.images;
+            }
+            return item.image_url ? [item.image_url] : [];
+        }
 
         async function loadProducts() {
             const grid = document.getElementById('productGrid');
@@ -581,6 +683,9 @@
 
             items.forEach(item => {
                 const isMine = String(item.owner_id) === currentUserId;
+                const photos = getProductPhotos(item);
+                const mainPhoto = photos[0] || item.image_url || '';
+
                 const card = document.createElement('div');
                 card.className = 'card';
                 card.onclick = () => openProductDetail(item);
@@ -588,7 +693,8 @@
                 card.innerHTML = `
                     <div class="card-img-wrap">
                         ${isMine ? '<span class="tag-mine">Моє</span>' : ''}
-                        <img src="${item.image_url}" alt="${escapeHtml(item.title)}" loading="lazy">
+                        ${photos.length > 1 ? `<span class="tag-count">1/${photos.length} фото</span>` : ''}
+                        <img src="${mainPhoto}" alt="${escapeHtml(item.title)}" loading="lazy">
                     </div>
                     <div class="card-info">
                         <div class="card-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
@@ -603,16 +709,36 @@
         function openProductDetail(item) {
             const isMine = String(item.owner_id) === currentUserId;
             const canDelete = isMine || isAdmin;
+            activeDetailPhotos = getProductPhotos(item);
+            activePhotoIndex = 0;
+
             const sellerContact = item.seller_username
                 ? `<button class="btn-full btn-white" onclick="contactSeller('${item.seller_username}')">Написати продавцю (${escapeHtml(item.seller_username)})</button>`
                 : `<button class="btn-full btn-white" onclick="tg.showAlert('У продавця не вказаний @username у Telegram.')">Продавець: ${escapeHtml(item.seller_name)}</button>`;
 
+            const thumbsHtml = activeDetailPhotos.length > 1
+                ? `<div class="thumbs-row" id="detailThumbs">
+                    ${activeDetailPhotos.map((url, idx) => `
+                        <img src="${url}" class="thumb-item ${idx === 0 ? 'active' : ''}" onclick="setDetailPhoto(${idx})" alt="Фото ${idx + 1}">
+                    `).join('')}
+                   </div>`
+                : '';
+
+            const navButtonsHtml = activeDetailPhotos.length > 1
+                ? `<button class="gallery-nav gallery-prev" onclick="changeDetailPhoto(-1)">&#8249;</button>
+                   <button class="gallery-nav gallery-next" onclick="changeDetailPhoto(1)">&#8250;</button>`
+                : '';
+
             document.getElementById('detailContent').innerHTML = `
-                <img class="detail-img" src="${item.image_url}" alt="${escapeHtml(item.title)}">
+                <div class="gallery-wrap">
+                    <img id="detailMainImg" class="detail-img" src="${activeDetailPhotos[0] || ''}" alt="${escapeHtml(item.title)}">
+                    ${navButtonsHtml}
+                </div>
+                ${thumbsHtml}
                 <div class="detail-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
                 <div class="detail-title">${escapeHtml(item.title)}</div>
                 <div class="detail-meta">
-                    Категорія: <b>${escapeHtml(item.category)}</b> • Місто: <b>${escapeHtml(item.city)}</b><br>
+                    Категорія: <b>${escapeHtml(item.category)}</b> • Місто: <b>${escapeHtml(item.city)}</b> • Фото: <b>${activeDetailPhotos.length}</b><br>
                     Продавець: <b>${escapeHtml(item.seller_name)}</b> ${escapeHtml(item.seller_username || '')}
                 </div>
                 <div class="detail-desc">${escapeHtml(item.description || 'Опис не вказано')}</div>
@@ -624,6 +750,21 @@
             `;
 
             document.getElementById('detailModal').classList.add('open');
+        }
+
+        function setDetailPhoto(index) {
+            if (!activeDetailPhotos.length) return;
+            activePhotoIndex = (index + activeDetailPhotos.length) % activeDetailPhotos.length;
+            const img = document.getElementById('detailMainImg');
+            if (img) img.src = activeDetailPhotos[activePhotoIndex];
+
+            document.querySelectorAll('#detailThumbs .thumb-item').forEach((el, idx) => {
+                el.classList.toggle('active', idx === activePhotoIndex);
+            });
+        }
+
+        function changeDetailPhoto(delta) {
+            setDetailPhoto(activePhotoIndex + delta);
         }
 
         function contactSeller(username) {
@@ -704,14 +845,45 @@
             });
         }
 
-        function previewSelectedPhoto(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            selectedFile = file;
+        function handlePhotoSelection(event) {
+            const incoming = Array.from(event.target.files || []);
+            if (!incoming.length) return;
 
-            const preview = document.getElementById('photoPreview');
-            preview.src = URL.createObjectURL(file);
-            preview.style.display = 'block';
+            const availableSlots = MAX_PHOTOS - selectedFiles.length;
+            if (availableSlots <= 0) {
+                tg.showAlert(`Максимум ${MAX_PHOTOS} фото на одне оголошення.`);
+                event.target.value = '';
+                return;
+            }
+
+            if (incoming.length > availableSlots) {
+                tg.showAlert(`Додано перші ${availableSlots} фото. Максимум на оголошення — ${MAX_PHOTOS} фото.`);
+            }
+
+            selectedFiles = selectedFiles.concat(incoming.slice(0, availableSlots));
+            event.target.value = '';
+            renderPhotoPreviews();
+        }
+
+        function removeSelectedPhoto(index) {
+            selectedFiles.splice(index, 1);
+            renderPhotoPreviews();
+        }
+
+        function renderPhotoPreviews() {
+            const grid = document.getElementById('photoPreviewGrid');
+            const label = document.getElementById('photoLabel');
+            label.textContent = `Фото товару: ${selectedFiles.length}/${MAX_PHOTOS} (мін. ${MIN_PHOTOS}, будь-який формат та розмір) *`;
+
+            grid.innerHTML = selectedFiles.map((file, idx) => {
+                const url = URL.createObjectURL(file);
+                return `
+                    <div class="preview-card">
+                        <img src="${url}" alt="Фото ${idx + 1}">
+                        <button type="button" class="remove-photo-btn" onclick="removeSelectedPhoto(${idx})">&times;</button>
+                    </div>
+                `;
+            }).join('');
         }
 
         function containsBannedWords(text) {
@@ -727,8 +899,18 @@
             const city = document.getElementById('itemCity').value.trim();
             const agreed = document.getElementById('agreeRules').checked;
 
-            if (!title || !price || price <= 0 || !city || !selectedFile) {
-                tg.showAlert('Заповніть назву, ціну, місто та обов’язково додайте фото товару.');
+            if (!title || !price || price <= 0 || !city) {
+                tg.showAlert('Заповніть назву, ціну та місто.');
+                return;
+            }
+
+            if (selectedFiles.length < MIN_PHOTOS) {
+                tg.showAlert(`Додайте мінімум ${MIN_PHOTOS} фото товару.`);
+                return;
+            }
+
+            if (selectedFiles.length > MAX_PHOTOS) {
+                tg.showAlert(`Можна завантажити максимум ${MAX_PHOTOS} фото.`);
                 return;
             }
 
@@ -745,21 +927,27 @@
 
             const btn = document.getElementById('publishBtn');
             btn.disabled = true;
-            btn.textContent = 'Завантаження фото...';
 
             try {
-                const optimizedBlob = await compressImage(selectedFile);
-                const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
+                const uploadedUrls = [];
 
-                const { error: uploadError } = await supabaseClient.storage
-                    .from('items')
-                    .upload(fileName, optimizedBlob, { contentType: 'image/jpeg' });
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    btn.textContent = `Завантаження фото ${i + 1} з ${selectedFiles.length}...`;
+                    const optimizedBlob = await compressImage(selectedFiles[i]);
+                    const fileName = `${Date.now()}_${i}_${Math.random().toString(36).slice(2)}.jpg`;
 
-                if (uploadError) throw uploadError;
+                    const { error: uploadError } = await supabaseClient.storage
+                        .from('items')
+                        .upload(fileName, optimizedBlob, { contentType: 'image/jpeg' });
 
-                const { data: publicUrlData } = supabaseClient.storage
-                    .from('items')
-                    .getPublicUrl(fileName);
+                    if (uploadError) throw uploadError;
+
+                    const { data: publicUrlData } = supabaseClient.storage
+                        .from('items')
+                        .getPublicUrl(fileName);
+
+                    uploadedUrls.push(publicUrlData.publicUrl);
+                }
 
                 btn.textContent = 'Публікація...';
 
@@ -772,7 +960,8 @@
                     price,
                     category,
                     city,
-                    image_url: publicUrlData.publicUrl
+                    image_url: uploadedUrls[0],
+                    images: uploadedUrls
                 }]);
 
                 if (insertError) throw insertError;
@@ -783,8 +972,8 @@
                 document.getElementById('itemCity').value = '';
                 document.getElementById('itemPhoto').value = '';
                 document.getElementById('agreeRules').checked = false;
-                document.getElementById('photoPreview').style.display = 'none';
-                selectedFile = null;
+                selectedFiles = [];
+                renderPhotoPreviews();
 
                 closeModal('addModal');
                 await loadProducts();
@@ -849,7 +1038,10 @@
             renderProducts(list);
         }
 
-        function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+        function openAddModal() {
+            renderPhotoPreviews();
+            document.getElementById('addModal').classList.add('open');
+        }
         function openRulesModal() { document.getElementById('rulesModal').classList.add('open'); }
         function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
