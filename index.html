@@ -8,17 +8,17 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
-            --bg-primary: #0d0d0f;
-            --bg-card: #16161a;
-            --bg-elevated: #202026;
-            --text-primary: #ffffff;
-            --text-secondary: #9ca3af;
-            --accent: #ffffff;
-            --accent-text: #0d0d0f;
-            --brand-glow: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --border: rgba(255, 255, 255, 0.08);
+            /* Світла кремова палітра */
+            --bg-primary: #f6f2ea;
+            --bg-card: rgba(255, 253, 249, 0.92);
+            --bg-elevated: #ece6da;
+            --text-primary: #1c1917;
+            --text-secondary: #6b645c;
+            --accent: #1c1917;
+            --accent-text: #fffdf9;
+            --brand-glow: linear-gradient(135deg, #1c1917 0%, #57534e 100%);
+            --danger: #dc2626;
+            --border: rgba(28, 25, 23, 0.1);
         }
 
         * {
@@ -31,9 +31,118 @@
 
         body {
             background-color: var(--bg-primary);
+            background-image:
+                radial-gradient(circle at 50% -10%, rgba(217, 198, 165, 0.45) 0%, transparent 58%),
+                radial-gradient(circle at 95% 25%, rgba(255, 253, 249, 0.75) 0%, transparent 45%);
+            background-attachment: fixed;
             color: var(--text-primary);
             padding: 14px;
             padding-bottom: 90px;
+            min-height: 100vh;
+        }
+
+        /* ==========================================
+           КРЕМОВИЙ SPLASH ТА ПРИЗЕМЛЕННЯ БУКВ LOOK
+           ========================================== */
+        .splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: radial-gradient(circle at 50% 45%, #fbf8f2 0%, #efe9dc 85%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        visibility 0.65s ease;
+        }
+
+        .splash-screen.hidden {
+            opacity: 0;
+            transform: scale(1.04);
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .look-letters {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            perspective: 600px;
+        }
+
+        .look-letter {
+            display: inline-block;
+            font-size: 38px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: var(--text-primary);
+            opacity: 0;
+            transform: translateY(-22px) scale(0.92);
+            filter: blur(6px);
+            animation: letterLand 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .look-letter:nth-child(1) { animation-delay: 0.08s; }
+        .look-letter:nth-child(2) { animation-delay: 0.20s; }
+        .look-letter:nth-child(3) { animation-delay: 0.32s; }
+        .look-letter:nth-child(4) { animation-delay: 0.44s; }
+
+        @keyframes letterLand {
+            0% {
+                opacity: 0;
+                transform: translateY(-22px) scale(0.92);
+                filter: blur(6px);
+            }
+            65% {
+                opacity: 1;
+                transform: translateY(3px) scale(1.02);
+                filter: blur(0px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0px);
+            }
+        }
+
+        .look-underline {
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(28, 25, 23, 0.55), transparent);
+            border-radius: 99px;
+            animation: underlineGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
+        }
+
+        @keyframes underlineGrow {
+            to { width: 118px; }
+        }
+
+        .splash-sub {
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            opacity: 0;
+            transform: translateY(6px);
+            animation: subFadeIn 0.6s ease 0.65s forwards;
+        }
+
+        @keyframes subFadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes cardFadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .topbar {
@@ -59,9 +168,9 @@
         }
 
         .admin-badge {
-            background: rgba(239, 68, 68, 0.18);
-            color: #fca5a5;
-            border: 1px solid rgba(239, 68, 68, 0.4);
+            background: rgba(220, 38, 38, 0.12);
+            color: #b91c1c;
+            border: 1px solid rgba(220, 38, 38, 0.3);
             font-size: 10px;
             font-weight: 700;
             padding: 2px 7px;
@@ -76,6 +185,7 @@
 
         .icon-btn {
             background: var(--bg-card);
+            backdrop-filter: blur(8px);
             color: var(--text-primary);
             border: 1px solid var(--border);
             padding: 8px 11px;
@@ -102,6 +212,7 @@
             border-radius: 14px;
             border: 1px solid var(--border);
             background: var(--bg-card);
+            backdrop-filter: blur(8px);
             color: var(--text-primary);
             font-size: 14px;
             margin-bottom: 12px;
@@ -146,6 +257,7 @@
 
         .card {
             background: var(--bg-card);
+            backdrop-filter: blur(8px);
             border: 1px solid var(--border);
             border-radius: 16px;
             overflow: hidden;
@@ -153,6 +265,8 @@
             flex-direction: column;
             position: relative;
             cursor: pointer;
+            box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04);
+            animation: cardFadeIn 0.35s ease both;
             transition: transform 0.12s ease;
         }
 
@@ -175,9 +289,9 @@
             position: absolute;
             top: 8px;
             left: 8px;
-            background: rgba(13, 13, 15, 0.8);
+            background: rgba(255, 253, 249, 0.9);
             backdrop-filter: blur(6px);
-            color: #fff;
+            color: var(--text-primary);
             font-size: 10px;
             font-weight: 700;
             padding: 3px 8px;
@@ -189,14 +303,13 @@
             position: absolute;
             bottom: 8px;
             right: 8px;
-            background: rgba(13, 13, 15, 0.82);
+            background: rgba(28, 25, 23, 0.78);
             backdrop-filter: blur(6px);
-            color: #fff;
+            color: #fffdf9;
             font-size: 10px;
             font-weight: 700;
             padding: 3px 7px;
             border-radius: 8px;
-            border: 1px solid var(--border);
         }
 
         .card-info {
@@ -209,13 +322,13 @@
         .card-price {
             font-size: 16px;
             font-weight: 800;
-            color: #fff;
+            color: var(--text-primary);
         }
 
         .card-title {
             font-size: 13px;
             font-weight: 500;
-            color: #e5e7eb;
+            color: #292524;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -233,7 +346,7 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.78);
+            background: rgba(28, 25, 23, 0.45);
             backdrop-filter: blur(4px);
             z-index: 100;
             align-items: flex-end;
@@ -242,7 +355,7 @@
         .modal.open { display: flex; }
 
         .sheet {
-            background: var(--bg-card);
+            background: #fffdf9;
             border-top: 1px solid var(--border);
             width: 100%;
             max-height: 92vh;
@@ -267,6 +380,7 @@
         .sheet-title {
             font-size: 18px;
             font-weight: 800;
+            color: var(--text-primary);
         }
 
         .close-btn {
@@ -280,7 +394,6 @@
             cursor: pointer;
         }
 
-        /* Галерея в деталях товару */
         .gallery-wrap {
             position: relative;
             margin-bottom: 10px;
@@ -290,7 +403,7 @@
             width: 100%;
             max-height: 340px;
             object-fit: contain;
-            background: #000;
+            background: var(--bg-elevated);
             border-radius: 16px;
             display: block;
         }
@@ -299,8 +412,8 @@
             position: absolute;
             top: 50%;
             transform: translateY(-50%);
-            background: rgba(13, 13, 15, 0.75);
-            color: #fff;
+            background: rgba(255, 253, 249, 0.88);
+            color: var(--text-primary);
             border: 1px solid var(--border);
             width: 34px;
             height: 34px;
@@ -337,7 +450,7 @@
         }
 
         .thumb-item.active {
-            border-color: #fff;
+            border-color: var(--accent);
             opacity: 1;
         }
 
@@ -345,12 +458,14 @@
             font-size: 24px;
             font-weight: 900;
             margin-bottom: 6px;
+            color: var(--text-primary);
         }
 
         .detail-title {
             font-size: 17px;
             font-weight: 700;
             margin-bottom: 8px;
+            color: var(--text-primary);
         }
 
         .detail-meta {
@@ -365,7 +480,7 @@
         .detail-desc {
             font-size: 14px;
             line-height: 1.5;
-            color: #d1d5db;
+            color: #44403c;
             white-space: pre-wrap;
             margin-bottom: 18px;
         }
@@ -386,9 +501,9 @@
             cursor: pointer;
         }
 
-        .btn-white { background: #fff; color: #000; }
-        .btn-outline { background: var(--bg-elevated); color: #fff; border: 1px solid var(--border); }
-        .btn-danger { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .btn-dark { background: var(--accent); color: var(--accent-text); }
+        .btn-outline { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); }
+        .btn-danger { background: rgba(220, 38, 38, 0.1); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.28); }
 
         .field { margin-bottom: 12px; }
         .field label {
@@ -403,11 +518,23 @@
             border-radius: 12px;
             border: 1px solid var(--border);
             background: var(--bg-elevated);
-            color: #fff;
+            color: var(--text-primary);
             font-size: 14px;
             outline: none;
         }
         .field textarea { min-height: 80px; resize: vertical; }
+
+        .upload-trigger {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px dashed rgba(28, 25, 23, 0.25);
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
 
         .preview-grid {
             display: grid;
@@ -438,8 +565,8 @@
             width: 20px;
             height: 20px;
             border-radius: 50%;
-            background: rgba(0, 0, 0, 0.78);
-            color: #fff;
+            background: rgba(28, 25, 23, 0.8);
+            color: #fffdf9;
             border: none;
             font-size: 13px;
             line-height: 1;
@@ -455,18 +582,18 @@
             color: var(--text-secondary);
         }
         .agree-row input { width: 16px; height: 16px; margin-top: 2px; }
-        .agree-row a { color: #fff; text-decoration: underline; }
+        .agree-row a { color: var(--text-primary); font-weight: 600; text-decoration: underline; }
 
         .rules-list {
             font-size: 13px;
             line-height: 1.55;
-            color: #d1d5db;
+            color: #44403c;
             display: flex;
             flex-direction: column;
             gap: 10px;
         }
 
-        .rules-list b { color: #fff; }
+        .rules-list b { color: var(--text-primary); }
 
         .status-msg {
             grid-column: 1 / -1;
@@ -482,10 +609,23 @@
             border-radius: 12px;
             margin-bottom: 10px;
             font-size: 13px;
+            color: var(--text-primary);
         }
     </style>
 </head>
 <body>
+
+    <!-- Плавне приземлення букв LOOK перед відкриттям додатку -->
+    <div class="splash-screen" id="splashScreen">
+        <div class="look-letters" aria-label="LOOK">
+            <span class="look-letter">L</span>
+            <span class="look-letter">O</span>
+            <span class="look-letter">O</span>
+            <span class="look-letter">K</span>
+        </div>
+        <div class="look-underline"></div>
+        <div class="splash-sub">market</div>
+    </div>
 
     <div class="topbar">
         <div class="brand">
@@ -518,7 +658,6 @@
         <div class="status-msg">Завантаження каталогу...</div>
     </div>
 
-    <!-- 1. Модалка повного перегляду товару -->
     <div class="modal" id="detailModal">
         <div class="sheet">
             <div class="sheet-header">
@@ -529,7 +668,6 @@
         </div>
     </div>
 
-    <!-- 2. Модалка створення оголошення -->
     <div class="modal" id="addModal">
         <div class="sheet">
             <div class="sheet-header">
@@ -568,8 +706,11 @@
             </div>
 
             <div class="field">
-                <label id="photoLabel">Фото товару: від 1 до 8 фото (будь-який формат та розмір) *</label>
-                <input type="file" id="itemPhoto" accept="image/*" multiple onchange="handlePhotoSelection(event)">
+                <label id="photoLabel">Фото товару: обрано 0 з 8 (мінімум 1 фото) *</label>
+                <input type="file" id="itemPhoto" accept="image/*" multiple style="display:none;" onchange="handlePhotoSelection(event)">
+                <button type="button" class="upload-trigger" onclick="document.getElementById('itemPhoto').click()">
+                    Обрати або додати фото (від 1 до 8)
+                </button>
                 <div class="preview-grid" id="photoPreviewGrid"></div>
             </div>
 
@@ -578,11 +719,10 @@
                 <span>Я підтверджую, що товар не містить заборонених предметів чи фото, і погоджуюся з <a href="#" onclick="openRulesModal(); return false;">Правилами платформи</a>.</span>
             </div>
 
-            <button class="btn-full btn-white" id="publishBtn" onclick="publishProduct()">Опублікувати для всіх</button>
+            <button class="btn-full btn-dark" id="publishBtn" onclick="publishProduct()">Опублікувати для всіх</button>
         </div>
     </div>
 
-    <!-- 3. Модалка правил платформи -->
     <div class="modal" id="rulesModal">
         <div class="sheet">
             <div class="sheet-header">
@@ -599,7 +739,6 @@
         </div>
     </div>
 
-    <!-- 4. Модалка скарг для Адміна -->
     <div class="modal" id="reportsModal">
         <div class="sheet">
             <div class="sheet-header">
@@ -620,12 +759,15 @@
         const BANNED_WORDS = [
             'нарко', 'меф', 'амф', 'шишки', 'гашиш', 'закладки', 'клад',
             'зброя', 'пістолет', 'патрони', 'граната',
-            'казино', 'ставки', 'дроп', 'обнал', 'фальш', 'порно', '18+'
+            'казино', 'ставки', 'дроп', 'обнал', 'фальш', 'порно', '18+',
+            'http://', 'https://', 't.me/'
         ];
 
         const tg = window.Telegram.WebApp;
         tg.expand();
         tg.ready();
+        if (tg.setHeaderColor) tg.setHeaderColor('#f6f2ea');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#f6f2ea');
 
         const user = tg.initDataUnsafe?.user;
         const currentUserId = user?.id ? String(user.id) : 'guest_' + Math.floor(Math.random() * 10000);
@@ -648,6 +790,11 @@
         let activeDetailPhotos = [];
         let activePhotoIndex = 0;
 
+        function hideSplash() {
+            const splash = document.getElementById('splashScreen');
+            if (splash) splash.classList.add('hidden');
+        }
+
         function getProductPhotos(item) {
             if (Array.isArray(item.images) && item.images.length > 0) {
                 return item.images;
@@ -655,8 +802,9 @@
             return item.image_url ? [item.image_url] : [];
         }
 
-        async function loadProducts() {
+        async function loadProducts(isInitial = false) {
             const grid = document.getElementById('productGrid');
+            const startTime = Date.now();
 
             const { data, error } = await supabaseClient
                 .from('products')
@@ -665,11 +813,16 @@
 
             if (error) {
                 grid.innerHTML = `<div class="status-msg">Помилка завантаження: ${escapeHtml(error.message)}</div>`;
-                return;
+            } else {
+                allProducts = data || [];
+                filterProducts();
             }
 
-            allProducts = data || [];
-            filterProducts();
+            if (isInitial) {
+                const elapsed = Date.now() - startTime;
+                const minDisplay = 1350;
+                setTimeout(hideSplash, Math.max(0, minDisplay - elapsed));
+            }
         }
 
         function renderProducts(items) {
@@ -681,13 +834,14 @@
                 return;
             }
 
-            items.forEach(item => {
+            items.forEach((item, index) => {
                 const isMine = String(item.owner_id) === currentUserId;
                 const photos = getProductPhotos(item);
                 const mainPhoto = photos[0] || item.image_url || '';
 
                 const card = document.createElement('div');
                 card.className = 'card';
+                card.style.animationDelay = `${Math.min(index * 40, 300)}ms`;
                 card.onclick = () => openProductDetail(item);
 
                 card.innerHTML = `
@@ -713,8 +867,8 @@
             activePhotoIndex = 0;
 
             const sellerContact = item.seller_username
-                ? `<button class="btn-full btn-white" onclick="contactSeller('${item.seller_username}')">Написати продавцю (${escapeHtml(item.seller_username)})</button>`
-                : `<button class="btn-full btn-white" onclick="tg.showAlert('У продавця не вказаний @username у Telegram.')">Продавець: ${escapeHtml(item.seller_name)}</button>`;
+                ? `<button class="btn-full btn-dark" onclick="contactSeller('${item.seller_username}')">Написати продавцю (${escapeHtml(item.seller_username)})</button>`
+                : `<button class="btn-full btn-dark" onclick="tg.showAlert('У продавця не вказаний @username у Telegram.')">Продавець: ${escapeHtml(item.seller_name)}</button>`;
 
             const thumbsHtml = activeDetailPhotos.length > 1
                 ? `<div class="thumbs-row" id="detailThumbs">
@@ -847,21 +1001,20 @@
 
         function handlePhotoSelection(event) {
             const incoming = Array.from(event.target.files || []);
+            event.target.value = '';
             if (!incoming.length) return;
 
             const availableSlots = MAX_PHOTOS - selectedFiles.length;
             if (availableSlots <= 0) {
                 tg.showAlert(`Максимум ${MAX_PHOTOS} фото на одне оголошення.`);
-                event.target.value = '';
                 return;
             }
 
             if (incoming.length > availableSlots) {
-                tg.showAlert(`Додано перші ${availableSlots} фото. Максимум на оголошення — ${MAX_PHOTOS} фото.`);
+                tg.showAlert(`Додано ${availableSlots} фото. Максимум — ${MAX_PHOTOS} фото.`);
             }
 
             selectedFiles = selectedFiles.concat(incoming.slice(0, availableSlots));
-            event.target.value = '';
             renderPhotoPreviews();
         }
 
@@ -873,7 +1026,7 @@
         function renderPhotoPreviews() {
             const grid = document.getElementById('photoPreviewGrid');
             const label = document.getElementById('photoLabel');
-            label.textContent = `Фото товару: ${selectedFiles.length}/${MAX_PHOTOS} (мін. ${MIN_PHOTOS}, будь-який формат та розмір) *`;
+            label.textContent = `Фото товару: обрано ${selectedFiles.length} з ${MAX_PHOTOS} (мінімум ${MIN_PHOTOS} фото) *`;
 
             grid.innerHTML = selectedFiles.map((file, idx) => {
                 const url = URL.createObjectURL(file);
@@ -921,7 +1074,7 @@
 
             const badWord = containsBannedWords(`${title} ${description}`);
             if (badWord) {
-                tg.showAlert(`Оголошення відхилено: виявлено заборонене слово («${badWord}»). Ознайомтеся з правилами.`);
+                tg.showAlert(`Оголошення відхилено: виявлено заборонене слово або посилання («${badWord}»).`);
                 return;
             }
 
@@ -1005,7 +1158,7 @@
                 <div class="report-item">
                     <b>Товар ID #${r.product_id}:</b> ${escapeHtml(r.product_title)}<br>
                     <b>Причина:</b> ${escapeHtml(r.reason)}<br>
-                    <small style="color:#9ca3af">Від ID: ${escapeHtml(r.reporter_id)}</small>
+                    <small style="color:var(--text-secondary)">Від ID: ${escapeHtml(r.reporter_id)}</small>
                 </div>
             `).join('');
         }
@@ -1055,7 +1208,7 @@
             return (str || '').replace(/'/g, "\\'");
         }
 
-        loadProducts();
+        loadProducts(true);
     </script>
 </body>
 </html>
