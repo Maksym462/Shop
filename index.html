@@ -248,6 +248,31 @@
             border-color: var(--accent);
         }
 
+        /* Окремі кнопки-чіпси у формі додавання товару */
+        .option-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .option-pill {
+            padding: 8px 14px;
+            border-radius: 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .option-pill.active {
+            background: var(--accent);
+            color: var(--accent-text);
+            border-color: var(--accent);
+        }
+
         .grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -288,7 +313,7 @@
             position: absolute;
             top: 8px;
             left: 8px;
-            background: rgba(255, 253, 249, 0.9);
+            background: rgba(255, 253, 249, 0.92);
             backdrop-filter: blur(6px);
             color: var(--text-primary);
             font-size: 10px;
@@ -298,10 +323,23 @@
             border: 1px solid var(--border);
         }
 
+        .tag-views {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(28, 25, 23, 0.72);
+            backdrop-filter: blur(6px);
+            color: #fffdf9;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 8px;
+        }
+
         .tag-count {
             position: absolute;
             bottom: 8px;
-            right: 8px;
+            left: 8px;
             background: rgba(28, 25, 23, 0.78);
             backdrop-filter: blur(6px);
             color: #fffdf9;
@@ -310,6 +348,30 @@
             padding: 3px 7px;
             border-radius: 8px;
         }
+
+        /* Окрема кнопка сердечка на картці */
+        .heart-btn {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(255, 253, 249, 0.95);
+            backdrop-filter: blur(6px);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 9px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(28, 25, 23, 0.12);
+            transition: transform 0.12s ease;
+        }
+
+        .heart-btn:active { transform: scale(0.9); }
+        .heart-btn.liked { color: #dc2626; }
 
         .card-info {
             padding: 10px;
@@ -474,6 +536,7 @@
             padding: 8px 12px;
             border-radius: 10px;
             margin-bottom: 12px;
+            line-height: 1.5;
         }
 
         .detail-desc {
@@ -509,7 +572,8 @@
             display: block;
             font-size: 12px;
             color: var(--text-secondary);
-            margin-bottom: 5px;
+            margin-bottom: 6px;
+            font-weight: 600;
         }
         .field input, .field select, .field textarea {
             width: 100%;
@@ -642,6 +706,7 @@
     <div class="chips" id="ownerChips">
         <div class="chip active" onclick="setOwnerFilter('all', this)">Усі товари</div>
         <div class="chip" onclick="setOwnerFilter('mine', this)">Мої оголошення</div>
+        <div class="chip" id="favTabChip" onclick="setOwnerFilter('favorites', this)">Вибране (<span id="favCountBadge">0</span>)</div>
     </div>
 
     <div class="chips" id="catChips">
@@ -675,7 +740,7 @@
 
             <div class="field">
                 <label>Назва товару *</label>
-                <input type="text" id="itemTitle" placeholder="Наприклад: Худі Oversize, розмір L">
+                <input type="text" id="itemTitle" placeholder="Наприклад: Худі Oversize">
             </div>
 
             <div class="field">
@@ -691,6 +756,26 @@
                     <option value="Аксесуари">Аксесуари</option>
                     <option value="Електроніка">Електроніка</option>
                 </select>
+            </div>
+
+            <div class="field">
+                <label>Стан товару *</label>
+                <div class="option-pills" id="conditionPills">
+                    <button type="button" class="option-pill active" data-value="new" onclick="selectOption('condition', 'new', this)">Нове</button>
+                    <button type="button" class="option-pill" data-value="used" onclick="selectOption('condition', 'used', this)">Б/У</button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Розмір *</label>
+                <div class="option-pills" id="sizePills">
+                    <button type="button" class="option-pill" data-value="XS" onclick="selectOption('size', 'XS', this)">XS</button>
+                    <button type="button" class="option-pill" data-value="S" onclick="selectOption('size', 'S', this)">S</button>
+                    <button type="button" class="option-pill active" data-value="M" onclick="selectOption('size', 'M', this)">M</button>
+                    <button type="button" class="option-pill" data-value="L" onclick="selectOption('size', 'L', this)">L</button>
+                    <button type="button" class="option-pill" data-value="XL" onclick="selectOption('size', 'XL', this)">XL</button>
+                    <button type="button" class="option-pill" data-value="One Size" onclick="selectOption('size', 'One Size', this)">One Size</button>
+                </div>
             </div>
 
             <div class="field">
@@ -768,7 +853,7 @@
         if (tg.setBackgroundColor) tg.setBackgroundColor('#f6f2ea');
 
         const user = tg.initDataUnsafe?.user;
-        const currentUserId = user?.id ? String(user.id) : 'guest_' + Math.floor(Math.random() * 10000);
+        const currentUserId = user?.id ? String(user.id) : 'guest_default';
         const currentUserName = user?.first_name || 'Користувач';
         const currentUsername = user?.username ? `@${user.username}` : '';
         const cleanUsername = (user?.username || '').toLowerCase();
@@ -782,11 +867,27 @@
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         let allProducts = [];
+        let likedIds = new Set();
+        let viewedInSession = new Set();
         let ownerFilter = 'all';
         let catFilter = 'Всі';
         let selectedFiles = [];
         let activeDetailPhotos = [];
         let activePhotoIndex = 0;
+        let currentDetailItemId = null;
+
+        const listingOptions = {
+            condition: 'new',
+            size: 'M'
+        };
+
+        function selectOption(field, value, btnEl) {
+            listingOptions[field] = value;
+            const parent = btnEl.parentElement;
+            parent.querySelectorAll('.option-pill').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+            tg.HapticFeedback?.selectionChanged();
+        }
 
         function hideSplash() {
             const splash = document.getElementById('splashScreen');
@@ -800,19 +901,25 @@
             return item.image_url ? [item.image_url] : [];
         }
 
+        function updateFavCounter() {
+            document.getElementById('favCountBadge').textContent = likedIds.size;
+        }
+
         async function loadProducts(isInitial = false) {
             const grid = document.getElementById('productGrid');
             const startTime = Date.now();
 
-            const { data, error } = await supabaseClient
-                .from('products')
-                .select('*')
-                .order('created_at', { ascending: false });
+            const [{ data, error }, { data: likesData }] = await Promise.all([
+                supabaseClient.from('products').select('*').order('created_at', { ascending: false }),
+                supabaseClient.from('product_likes').select('product_id').eq('user_id', currentUserId)
+            ]);
 
             if (error) {
                 grid.innerHTML = `<div class="status-msg">Помилка завантаження: ${escapeHtml(error.message)}</div>`;
             } else {
                 allProducts = data || [];
+                likedIds = new Set((likesData || []).map(row => String(row.product_id)));
+                updateFavCounter();
                 filterProducts();
             }
 
@@ -828,14 +935,20 @@
             grid.innerHTML = '';
 
             if (!items.length) {
-                grid.innerHTML = '<div class="status-msg">Поки немає оголошень. Натисніть «+ Продати», щоб виставити першу річ.</div>';
+                const msg = ownerFilter === 'favorites'
+                    ? 'У вкладці «Вибране» поки порожньо. Натисніть ♡ на будь-якому товарі.'
+                    : 'Поки немає оголошень. Натисніть «+ Продати», щоб виставити першу річ.';
+                grid.innerHTML = `<div class="status-msg">${msg}</div>`;
                 return;
             }
 
             items.forEach((item, index) => {
                 const isMine = String(item.owner_id) === currentUserId;
+                const isLiked = likedIds.has(String(item.id));
                 const photos = getProductPhotos(item);
                 const mainPhoto = photos[0] || item.image_url || '';
+                const condText = item.condition === 'new' ? 'Нове' : 'Б/У';
+                const sizeText = item.size ? ` • ${item.size}` : '';
 
                 const card = document.createElement('div');
                 card.className = 'card';
@@ -844,8 +957,13 @@
 
                 card.innerHTML = `
                     <div class="card-img-wrap">
-                        ${isMine ? '<span class="tag-mine">Моє</span>' : ''}
+                        ${isMine ? '<span class="tag-mine">Моє</span>' : `<span class="tag-mine">${condText}${sizeText}</span>`}
+                        <span class="tag-views">👁 ${item.views_count || 0}</span>
                         ${photos.length > 1 ? `<span class="tag-count">1/${photos.length} фото</span>` : ''}
+                        <button type="button" class="heart-btn ${isLiked ? 'liked' : ''}" onclick="event.stopPropagation(); toggleLike(${item.id})">
+                            <span>${isLiked ? '♥' : '♡'}</span>
+                            <span>${item.likes_count || 0}</span>
+                        </button>
                         <img src="${mainPhoto}" alt="${escapeHtml(item.title)}" loading="lazy">
                     </div>
                     <div class="card-info">
@@ -858,9 +976,54 @@
             });
         }
 
-        function openProductDetail(item) {
+        async function toggleLike(productId) {
+            const key = String(productId);
+            const product = allProducts.find(p => String(p.id) === key);
+            if (!product) return;
+
+            const wasLiked = likedIds.has(key);
+            tg.HapticFeedback?.impactOccurred('light');
+
+            if (wasLiked) {
+                likedIds.delete(key);
+                product.likes_count = Math.max(0, (product.likes_count || 0) - 1);
+            } else {
+                likedIds.add(key);
+                product.likes_count = (product.likes_count || 0) + 1;
+            }
+
+            updateFavCounter();
+            filterProducts();
+
+            if (currentDetailItemId === key && document.getElementById('detailModal').classList.contains('open')) {
+                openProductDetail(product, false);
+            }
+
+            if (wasLiked) {
+                await supabaseClient.from('product_likes').delete().match({ user_id: currentUserId, product_id: product.id });
+                await supabaseClient.rpc('decrement_likes', { row_id: product.id });
+            } else {
+                await supabaseClient.from('product_likes').insert([{ user_id: currentUserId, product_id: product.id }]);
+                await supabaseClient.rpc('increment_likes', { row_id: product.id });
+            }
+        }
+
+        async function openProductDetail(item, countView = true) {
+            const key = String(item.id);
+            currentDetailItemId = key;
+
+            if (countView && !viewedInSession.has(key)) {
+                viewedInSession.add(key);
+                item.views_count = (item.views_count || 0) + 1;
+                filterProducts();
+                await supabaseClient.rpc('increment_views', { row_id: item.id });
+            }
+
             const isMine = String(item.owner_id) === currentUserId;
+            const isLiked = likedIds.has(key);
             const canDelete = isMine || isAdmin;
+            const condText = item.condition === 'new' ? 'Нове' : 'Б/У';
+
             activeDetailPhotos = getProductPhotos(item);
             activePhotoIndex = 0;
 
@@ -890,11 +1053,13 @@
                 <div class="detail-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
                 <div class="detail-title">${escapeHtml(item.title)}</div>
                 <div class="detail-meta">
-                    Категорія: <b>${escapeHtml(item.category)}</b> • Місто: <b>${escapeHtml(item.city)}</b> • Фото: <b>${activeDetailPhotos.length}</b><br>
+                    Категорія: <b>${escapeHtml(item.category)}</b> • Стан: <b>${condText}</b> • Розмір: <b>${escapeHtml(item.size || '—')}</b><br>
+                    Місто: <b>${escapeHtml(item.city)}</b> • Перегляди: <b>${item.views_count || 0}</b> • Лайки: <b>${item.likes_count || 0}</b><br>
                     Продавець: <b>${escapeHtml(item.seller_name)}</b> ${escapeHtml(item.seller_username || '')}
                 </div>
                 <div class="detail-desc">${escapeHtml(item.description || 'Опис не вказано')}</div>
                 <div class="action-stack">
+                    <button class="btn-full btn-outline" onclick="toggleLike(${item.id})">${isLiked ? '♥ Прибрати з Вибраного' : '♡ Додати у Вибране'}</button>
                     ${!isMine ? sellerContact : ''}
                     ${!isMine ? `<button class="btn-full btn-outline" onclick="reportProduct(${item.id}, '${escapeJs(item.title)}')">Поскаржитися на оголошення</button>` : ''}
                     ${canDelete ? `<button class="btn-full btn-danger" onclick="deleteProduct(${item.id})">${isAdmin && !isMine ? 'Видалити (Права Адміна)' : 'Видалити моє оголошення'}</button>` : ''}
@@ -921,244 +1086,7 @@
 
         function contactSeller(username) {
             const clean = username.replace('@', '');
-            if (tg.openTelegramLink) {
-                tg.openTelegramLink(`https://t.me/${clean}`);
-            } else {
-                window.open(`https://t.me/${clean}`, '_blank');
-            }
-        }
-
-        async function reportProduct(productId, title) {
-            const reason = prompt('Вкажіть причину скарги (наприклад: шахрайство, підробка, заборонений товар, неадекватне фото):');
-            if (!reason || !reason.trim()) return;
-
-            const { error } = await supabaseClient.from('reports').insert([{
-                product_id: productId,
-                product_title: title,
-                reporter_id: currentUserId,
-                reason: reason.trim()
-            }]);
-
-            if (error) {
-                tg.showAlert('Не вдалося надіслати скаргу: ' + error.message);
-            } else {
-                tg.showAlert('Скаргу надіслано адміністратору на перевірку.');
-            }
-        }
-
-        async function deleteProduct(productId) {
-            if (!confirm('Точно видалити це оголошення для всіх користувачів?')) return;
-
-            const { error } = await supabaseClient
-                .from('products')
-                .delete()
-                .eq('id', productId);
-
-            if (error) {
-                tg.showAlert('Помилка видалення: ' + error.message);
-                return;
-            }
-
-            closeModal('detailModal');
-            await loadProducts();
-            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        }
-
-        function compressImage(file, maxWidth = 1280, quality = 0.82) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = event => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        let width = img.width;
-                        let height = img.height;
-
-                        if (width > maxWidth) {
-                            height = Math.round((height * maxWidth) / width);
-                            width = maxWidth;
-                        }
-
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-
-                        canvas.toBlob(blob => {
-                            if (blob) resolve(blob);
-                            else reject(new Error('Не вдалося обробити фото'));
-                        }, 'image/jpeg', quality);
-                    };
-                    img.onerror = () => reject(new Error('Формат фото не підтримується браузером'));
-                    img.src = event.target.result;
-                };
-                reader.onerror = () => reject(new Error('Помилка читання файлу'));
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function handlePhotoSelection(event) {
-            const incoming = Array.from(event.target.files || []);
-            event.target.value = '';
-            if (!incoming.length) return;
-
-            const availableSlots = MAX_PHOTOS - selectedFiles.length;
-            if (availableSlots <= 0) {
-                tg.showAlert(`Максимум ${MAX_PHOTOS} фото на одне оголошення.`);
-                return;
-            }
-
-            if (incoming.length > availableSlots) {
-                tg.showAlert(`Додано ${availableSlots} фото. Максимум — ${MAX_PHOTOS} фото.`);
-            }
-
-            selectedFiles = selectedFiles.concat(incoming.slice(0, availableSlots));
-            renderPhotoPreviews();
-        }
-
-        function removeSelectedPhoto(index) {
-            selectedFiles.splice(index, 1);
-            renderPhotoPreviews();
-        }
-
-        function renderPhotoPreviews() {
-            const grid = document.getElementById('photoPreviewGrid');
-            const label = document.getElementById('photoLabel');
-            label.textContent = `Фото товару: обрано ${selectedFiles.length} з ${MAX_PHOTOS} (мінімум ${MIN_PHOTOS} фото) *`;
-
-            grid.innerHTML = selectedFiles.map((file, idx) => {
-                const url = URL.createObjectURL(file);
-                return `
-                    <div class="preview-card">
-                        <img src="${url}" alt="Фото ${idx + 1}">
-                        <button type="button" class="remove-photo-btn" onclick="removeSelectedPhoto(${idx})">&times;</button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function containsBannedWords(text) {
-            const lower = text.toLowerCase();
-            return BANNED_WORDS.find(word => lower.includes(word));
-        }
-
-        async function publishProduct() {
-            const title = document.getElementById('itemTitle').value.trim();
-            const price = Number(document.getElementById('itemPrice').value);
-            const category = document.getElementById('itemCategory').value;
-            const description = document.getElementById('itemDesc').value.trim();
-            const city = document.getElementById('itemCity').value.trim();
-            const agreed = document.getElementById('agreeRules').checked;
-
-            if (!title || !price || price <= 0 || !city) {
-                tg.showAlert('Заповніть назву, ціну та місто.');
-                return;
-            }
-
-            if (selectedFiles.length < MIN_PHOTOS) {
-                tg.showAlert(`Додайте мінімум ${MIN_PHOTOS} фото товару.`);
-                return;
-            }
-
-            if (selectedFiles.length > MAX_PHOTOS) {
-                tg.showAlert(`Можна завантажити максимум ${MAX_PHOTOS} фото.`);
-                return;
-            }
-
-            if (!agreed) {
-                tg.showAlert('Поставте галочку про згоду з Правилами платформи.');
-                return;
-            }
-
-            const badWord = containsBannedWords(`${title} ${description}`);
-            if (badWord) {
-                tg.showAlert(`Оголошення відхилено: виявлено заборонене слово або посилання («${badWord}»).`);
-                return;
-            }
-
-            const btn = document.getElementById('publishBtn');
-            btn.disabled = true;
-
-            try {
-                const uploadedUrls = [];
-
-                for (let i = 0; i < selectedFiles.length; i++) {
-                    btn.textContent = `Завантаження фото ${i + 1} з ${selectedFiles.length}...`;
-                    const optimizedBlob = await compressImage(selectedFiles[i]);
-                    const fileName = `${Date.now()}_${i}_${Math.random().toString(36).slice(2)}.jpg`;
-
-                    const { error: uploadError } = await supabaseClient.storage
-                        .from('items')
-                        .upload(fileName, optimizedBlob, { contentType: 'image/jpeg' });
-
-                    if (uploadError) throw uploadError;
-
-                    const { data: publicUrlData } = supabaseClient.storage
-                        .from('items')
-                        .getPublicUrl(fileName);
-
-                    uploadedUrls.push(publicUrlData.publicUrl);
-                }
-
-                btn.textContent = 'Публікація...';
-
-                const { error: insertError } = await supabaseClient.from('products').insert([{
-                    owner_id: currentUserId,
-                    seller_name: currentUserName,
-                    seller_username: currentUsername,
-                    title,
-                    description,
-                    price,
-                    category,
-                    city,
-                    image_url: uploadedUrls[0],
-                    images: uploadedUrls
-                }]);
-
-                if (insertError) throw insertError;
-
-                document.getElementById('itemTitle').value = '';
-                document.getElementById('itemPrice').value = '';
-                document.getElementById('itemDesc').value = '';
-                document.getElementById('itemCity').value = '';
-                document.getElementById('itemPhoto').value = '';
-                document.getElementById('agreeRules').checked = false;
-                selectedFiles = [];
-                renderPhotoPreviews();
-
-                closeModal('addModal');
-                await loadProducts();
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-            } catch (err) {
-                tg.showAlert('Помилка публікації: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Опублікувати для всіх';
-            }
-        }
-
-        async function openReportsModal() {
-            document.getElementById('reportsModal').classList.add('open');
-            const box = document.getElementById('reportsList');
-            box.innerHTML = 'Завантаження скарг...';
-
-            const { data, error } = await supabaseClient
-                .from('reports')
-                .select('*')
-                .order('created_at', { ascending: false });
-
-            if (error || !data?.length) {
-                box.innerHTML = '<div class="status-msg">Скарг поки немає.</div>';
-                return;
-            }
-
-            box.innerHTML = data.map(r => `
-                <div class="report-item">
-                    <b>Товар ID #${r.product_id}:</b> ${escapeHtml(r.product_title)}<br>
-                    <b>Причина:</b> ${escapeHtml(r.reason)}<br>
-                    <small style="color:var(--text-secondary)">Від ID: ${escapeHtml(r.reporter_id)}</small>
-                </div>
-            `).join('');
+            tg.openTelegramLink(`https://t.me/${clean}`);
         }
 
         function setOwnerFilter(mode, el) {
@@ -1168,8 +1096,8 @@
             filterProducts();
         }
 
-        function setCatFilter(cat, el) {
-            catFilter = cat;
+        function setCatFilter(category, el) {
+            catFilter = category;
             document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active'));
             el.classList.add('active');
             filterProducts();
@@ -1177,33 +1105,261 @@
 
         function filterProducts() {
             const q = document.getElementById('searchInput').value.toLowerCase().trim();
-            const list = allProducts.filter(p => {
-                const okOwner = ownerFilter === 'all' || String(p.owner_id) === currentUserId;
-                const okCat = catFilter === 'Всі' || p.category === catFilter;
-                const okSearch = !q ||
-                    (p.title && p.title.toLowerCase().includes(q)) ||
-                    (p.description && p.description.toLowerCase().includes(q)) ||
-                    (p.city && p.city.toLowerCase().includes(q));
-                return okOwner && okCat && okSearch;
+
+            const filtered = allProducts.filter(item => {
+                if (ownerFilter === 'mine' && String(item.owner_id) !== currentUserId) return false;
+                if (ownerFilter === 'favorites' && !likedIds.has(String(item.id))) return false;
+                if (catFilter !== 'Всі' && item.category !== catFilter) return false;
+
+                if (q) {
+                    const hay = `${item.title || ''} ${item.description || ''} ${item.city || ''} ${item.category || ''} ${item.size || ''}`.toLowerCase();
+                    return hay.includes(q);
+                }
+                return true;
             });
-            renderProducts(list);
+
+            renderProducts(filtered);
         }
 
         function openAddModal() {
-            renderPhotoPreviews();
             document.getElementById('addModal').classList.add('open');
         }
-        function openRulesModal() { document.getElementById('rulesModal').classList.add('open'); }
-        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+        function openRulesModal() {
+            document.getElementById('rulesModal').classList.add('open');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function updatePhotoLabelAndPreviews() {
+            document.getElementById('photoLabel').textContent =
+                `Фото товару: обрано ${selectedFiles.length} з ${MAX_PHOTOS} (мінімум ${MIN_PHOTOS} фото) *`;
+
+            const previewGrid = document.getElementById('photoPreviewGrid');
+            previewGrid.innerHTML = '';
+
+            selectedFiles.forEach((file, idx) => {
+                const url = URL.createObjectURL(file);
+                const card = document.createElement('div');
+                card.className = 'preview-card';
+                card.innerHTML = `
+                    <img src="${url}" alt="Прев'ю ${idx + 1}">
+                    <button type="button" class="remove-photo-btn" onclick="removeSelectedPhoto(${idx})">&times;</button>
+                `;
+                previewGrid.appendChild(card);
+            });
+        }
+
+        function handlePhotoSelection(event) {
+            const incoming = Array.from(event.target.files || []);
+            if (!incoming.length) return;
+
+            const availableSlots = MAX_PHOTOS - selectedFiles.length;
+            if (availableSlots <= 0) {
+                tg.showAlert(`Максимум ${MAX_PHOTOS} фото на один товар.`);
+                event.target.value = '';
+                return;
+            }
+
+            const toAdd = incoming.slice(0, availableSlots);
+            selectedFiles = selectedFiles.concat(toAdd);
+
+            if (incoming.length > availableSlots) {
+                tg.showAlert(`Додано лише перші ${availableSlots} фото. Ліміт — ${MAX_PHOTOS} фото.`);
+            }
+
+            updatePhotoLabelAndPreviews();
+            event.target.value = '';
+        }
+
+        function removeSelectedPhoto(index) {
+            selectedFiles.splice(index, 1);
+            updatePhotoLabelAndPreviews();
+        }
+
+        function checkBannedWords(text) {
+            const lower = text.toLowerCase();
+            return BANNED_WORDS.find(word => lower.includes(word));
+        }
+
+        async function uploadSinglePhoto(file) {
+            const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
+
+            const { error: uploadError } = await supabaseClient.storage
+                .from('product-images')
+                .upload(fileName, file);
+
+            if (uploadError) throw uploadError;
+
+            const { data } = supabaseClient.storage
+                .from('product-images')
+                .getPublicUrl(fileName);
+
+            return data.publicUrl;
+        }
+
+        async function publishProduct() {
+            const title = document.getElementById('itemTitle').value.trim();
+            const price = Number(document.getElementById('itemPrice').value);
+            const category = document.getElementById('itemCategory').value;
+            const description = document.getElementById('itemDesc').value.trim();
+            const city = document.getElementById('itemCity').value.trim();
+            const agreed = document.getElementById('agreeRules').checked;
+            const btn = document.getElementById('publishBtn');
+
+            if (!title || !price || price <= 0 || !description || !city) {
+                tg.showAlert('Заповніть усі обов\'язкові поля та вкажіть коректну ціну.');
+                return;
+            }
+
+            if (selectedFiles.length < MIN_PHOTOS || selectedFiles.length > MAX_PHOTOS) {
+                tg.showAlert(`Додайте від ${MIN_PHOTOS} до ${MAX_PHOTOS} фото товару.`);
+                return;
+            }
+
+            if (!agreed) {
+                tg.showAlert('Підтвердіть згоду з Правилами платформи перед публікацією.');
+                return;
+            }
+
+            const badWord = checkBannedWords(`${title} ${description}`);
+            if (badWord) {
+                tg.showAlert(`Публікацію заблоковано: виявлено заборонене слово або посилання ("${badWord}").`);
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = `Завантаження фото (0/${selectedFiles.length})...`;
+
+            try {
+                const uploadedUrls = [];
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    btn.textContent = `Завантаження фото (${i + 1}/${selectedFiles.length})...`;
+                    const url = await uploadSinglePhoto(selectedFiles[i]);
+                    uploadedUrls.push(url);
+                }
+
+                btn.textContent = 'Публікація оголошення...';
+
+                const { error: insertError } = await supabaseClient
+                    .from('products')
+                    .insert([{
+                        title,
+                        price,
+                        category,
+                        condition: listingOptions.condition,
+                        size: listingOptions.size,
+                        description,
+                        city,
+                        image_url: uploadedUrls[0],
+                        images: uploadedUrls,
+                        owner_id: currentUserId,
+                        seller_name: currentUserName,
+                        seller_username: currentUsername,
+                        likes_count: 0,
+                        views_count: 0
+                    }]);
+
+                if (insertError) throw insertError;
+
+                closeModal('addModal');
+                document.getElementById('itemTitle').value = '';
+                document.getElementById('itemPrice').value = '';
+                document.getElementById('itemDesc').value = '';
+                document.getElementById('itemCity').value = '';
+                document.getElementById('itemPhoto').value = '';
+                document.getElementById('agreeRules').checked = false;
+                selectedFiles = [];
+                updatePhotoLabelAndPreviews();
+
+                tg.showAlert('Оголошення успішно опубліковано!');
+                await loadProducts(false);
+            } catch (err) {
+                tg.showAlert('Помилка публікації: ' + (err.message || err));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Опублікувати для всіх';
+            }
+        }
+
+        async function deleteProduct(id) {
+            const { error } = await supabaseClient
+                .from('products')
+                .delete()
+                .eq('id', id);
+
+            if (error) {
+                tg.showAlert('Помилка видалення: ' + error.message);
+                return;
+            }
+
+            likedIds.delete(String(id));
+            updateFavCounter();
+            closeModal('detailModal');
+            tg.showAlert('Оголошення видалено.');
+            await loadProducts(false);
+        }
+
+        async function reportProduct(productId, productTitle) {
+            const { error } = await supabaseClient
+                .from('reports')
+                .insert([{
+                    product_id: productId,
+                    product_title: productTitle,
+                    reporter_id: currentUserId,
+                    reporter_name: `${currentUserName} ${currentUsername}`.trim(),
+                    reason: 'Скарга користувача з каталогу'
+                }]);
+
+            if (error) {
+                tg.showAlert('Не вдалося надіслати скаргу: ' + error.message);
+            } else {
+                tg.showAlert('Скаргу надіслано адміністратору на перевірку.');
+            }
+        }
+
+        async function openReportsModal() {
+            document.getElementById('reportsModal').classList.add('open');
+            const listEl = document.getElementById('reportsList');
+            listEl.innerHTML = 'Завантаження скарг...';
+
+            const { data, error } = await supabaseClient
+                .from('reports')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                listEl.innerHTML = `<div class="status-msg">Помилка: ${escapeHtml(error.message)}</div>`;
+                return;
+            }
+
+            if (!data || !data.length) {
+                listEl.innerHTML = '<div class="status-msg">Скарг поки немає.</div>';
+                return;
+            }
+
+            listEl.innerHTML = data.map(r => `
+                <div class="report-item">
+                    <b>Товар:</b> ${escapeHtml(r.product_title || ('ID ' + r.product_id))}<br>
+                    <b>Від кого:</b> ${escapeHtml(r.reporter_name || r.reporter_id)}<br>
+                    <b>Причина:</b> ${escapeHtml(r.reason || 'Порушення правил')}
+                </div>
+            `).join('');
+        }
 
         function escapeHtml(str) {
-            const d = document.createElement('div');
-            d.textContent = str || '';
-            return d.innerHTML;
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
         function escapeJs(str) {
-            return (str || '').replace(/'/g, "\\'");
+            return String(str || '').replace(/'/g, "\\'");
         }
 
         loadProducts(true);
