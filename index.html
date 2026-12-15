@@ -1,1214 +1,783 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>LOOK MARKET — Маркетплейс</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        :root {
-            /* Світла кремова палітра */
-            --bg-primary: #f6f2ea;
-            --bg-card: rgba(255, 253, 249, 0.92);
-            --bg-elevated: #ece6da;
-            --text-primary: #1c1917;
-            --text-secondary: #6b645c;
-            --accent: #1c1917;
-            --accent-text: #fffdf9;
-            --brand-glow: linear-gradient(135deg, #1c1917 0%, #57534e 100%);
-            --danger: #dc2626;
-            --border: rgba(28, 25, 23, 0.1);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background-color: var(--bg-primary);
-            background-image:
-                radial-gradient(circle at 50% -10%, rgba(217, 198, 165, 0.45) 0%, transparent 58%),
-                radial-gradient(circle at 95% 25%, rgba(255, 253, 249, 0.75) 0%, transparent 45%);
-            background-attachment: fixed;
-            color: var(--text-primary);
-            padding: 14px;
-            padding-bottom: 90px;
-            min-height: 100vh;
-        }
-
-        /* ==========================================
-           КРЕМОВИЙ SPLASH ТА ПРИЗЕМЛЕННЯ БУКВ LOOK
-           ========================================== */
-        .splash-screen {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            background: radial-gradient(circle at 50% 45%, #fbf8f2 0%, #efe9dc 85%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 14px;
-            opacity: 1;
-            visibility: visible;
-            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-                        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-                        visibility 0.65s ease;
-        }
-
-        .splash-screen.hidden {
-            opacity: 0;
-            transform: scale(1.04);
-            visibility: hidden;
-            pointer-events: none;
-        }
-
-        .look-letters {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            perspective: 600px;
-        }
-
-        .look-letter {
-            display: inline-block;
-            font-size: 38px;
-            font-weight: 900;
-            letter-spacing: 1px;
-            color: var(--text-primary);
-            opacity: 0;
-            transform: translateY(-22px) scale(0.92);
-            filter: blur(6px);
-            animation: letterLand 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        .look-letter:nth-child(1) { animation-delay: 0.08s; }
-        .look-letter:nth-child(2) { animation-delay: 0.20s; }
-        .look-letter:nth-child(3) { animation-delay: 0.32s; }
-        .look-letter:nth-child(4) { animation-delay: 0.44s; }
-
-        @keyframes letterLand {
-            0% {
-                opacity: 0;
-                transform: translateY(-22px) scale(0.92);
-                filter: blur(6px);
-            }
-            65% {
-                opacity: 1;
-                transform: translateY(3px) scale(1.02);
-                filter: blur(0px);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-                filter: blur(0px);
-            }
-        }
-
-        .look-underline {
-            width: 0;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, rgba(28, 25, 23, 0.55), transparent);
-            border-radius: 99px;
-            animation: underlineGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
-        }
-
-        @keyframes underlineGrow {
-            to { width: 118px; }
-        }
-
-        .splash-sub {
-            font-size: 11px;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: var(--text-secondary);
-            opacity: 0;
-            transform: translateY(6px);
-            animation: subFadeIn 0.6s ease 0.65s forwards;
-        }
-
-        @keyframes subFadeIn {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes cardFadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .brand-logo {
-            font-size: 20px;
-            font-weight: 900;
-            letter-spacing: 1.5px;
-            background: var(--brand-glow);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .admin-badge {
-            background: rgba(220, 38, 38, 0.12);
-            color: #b91c1c;
-            border: 1px solid rgba(220, 38, 38, 0.3);
-            font-size: 10px;
-            font-weight: 700;
-            padding: 2px 7px;
-            border-radius: 6px;
-            letter-spacing: 0.5px;
-        }
-
-        .topbar-actions {
-            display: flex;
-            gap: 8px;
-        }
-
-        .icon-btn {
-            background: var(--bg-card);
-            backdrop-filter: blur(8px);
-            color: var(--text-primary);
-            border: 1px solid var(--border);
-            padding: 8px 11px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .primary-btn {
-            background: var(--accent);
-            color: var(--accent-text);
-            border: none;
-            padding: 8px 14px;
-            border-radius: 12px;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .search-box {
-            width: 100%;
-            padding: 11px 14px;
-            border-radius: 14px;
-            border: 1px solid var(--border);
-            background: var(--bg-card);
-            backdrop-filter: blur(8px);
-            color: var(--text-primary);
-            font-size: 14px;
-            margin-bottom: 12px;
-            outline: none;
-        }
-
-        .search-box::placeholder { color: var(--text-secondary); }
-
-        .chips {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            padding-bottom: 12px;
-            scrollbar-width: none;
-        }
-        .chips::-webkit-scrollbar { display: none; }
-
-        .chip {
-            padding: 7px 14px;
-            border-radius: 20px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
-            font-size: 12px;
-            font-weight: 600;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .chip.active {
-            background: var(--accent);
-            color: var(--accent-text);
-            border-color: var(--accent);
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-        }
-
-        .card {
-            background: var(--bg-card);
-            backdrop-filter: blur(8px);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            cursor: pointer;
-            box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04);
-            animation: cardFadeIn 0.35s ease both;
-            transition: transform 0.12s ease;
-        }
-
-        .card:active { transform: scale(0.98); }
-
-        .card-img-wrap {
-            position: relative;
-            width: 100%;
-            height: 165px;
-            background: var(--bg-elevated);
-        }
-
-        .card-img-wrap img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .tag-mine {
-            position: absolute;
-            top: 8px;
-            left: 8px;
-            background: rgba(255, 253, 249, 0.9);
-            backdrop-filter: blur(6px);
-            color: var(--text-primary);
-            font-size: 10px;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-        }
-
-        .tag-count {
-            position: absolute;
-            bottom: 8px;
-            right: 8px;
-            background: rgba(28, 25, 23, 0.78);
-            backdrop-filter: blur(6px);
-            color: #fffdf9;
-            font-size: 10px;
-            font-weight: 700;
-            padding: 3px 7px;
-            border-radius: 8px;
-        }
-
-        .card-info {
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .card-price {
-            font-size: 16px;
-            font-weight: 800;
-            color: var(--text-primary);
-        }
-
-        .card-title {
-            font-size: 13px;
-            font-weight: 500;
-            color: #292524;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            line-height: 1.3;
-        }
-
-        .card-sub {
-            font-size: 11px;
-            color: var(--text-secondary);
-            margin-top: 2px;
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(28, 25, 23, 0.45);
-            backdrop-filter: blur(4px);
-            z-index: 100;
-            align-items: flex-end;
-        }
-
-        .modal.open { display: flex; }
-
-        .sheet {
-            background: #fffdf9;
-            border-top: 1px solid var(--border);
-            width: 100%;
-            max-height: 92vh;
-            overflow-y: auto;
-            border-radius: 24px 24px 0 0;
-            padding: 20px;
-            animation: slideUp 0.22s ease-out;
-        }
-
-        @keyframes slideUp {
-            from { transform: translateY(100%); }
-            to { transform: translateY(0); }
-        }
-
-        .sheet-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-        }
-
-        .sheet-title {
-            font-size: 18px;
-            font-weight: 800;
-            color: var(--text-primary);
-        }
-
-        .close-btn {
-            background: var(--bg-elevated);
-            border: none;
-            color: var(--text-secondary);
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            font-size: 18px;
-            cursor: pointer;
-        }
-
-        .gallery-wrap {
-            position: relative;
-            margin-bottom: 10px;
-        }
-
-        .detail-img {
-            width: 100%;
-            max-height: 340px;
-            object-fit: contain;
-            background: var(--bg-elevated);
-            border-radius: 16px;
-            display: block;
-        }
-
-        .gallery-nav {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            background: rgba(255, 253, 249, 0.88);
-            color: var(--text-primary);
-            border: 1px solid var(--border);
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            font-size: 16px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .gallery-prev { left: 10px; }
-        .gallery-next { right: 10px; }
-
-        .thumbs-row {
-            display: flex;
-            gap: 6px;
-            overflow-x: auto;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
-            scrollbar-width: none;
-        }
-        .thumbs-row::-webkit-scrollbar { display: none; }
-
-        .thumb-item {
-            width: 52px;
-            height: 52px;
-            border-radius: 10px;
-            object-fit: cover;
-            border: 2px solid transparent;
-            opacity: 0.65;
-            flex-shrink: 0;
-            cursor: pointer;
-        }
-
-        .thumb-item.active {
-            border-color: var(--accent);
-            opacity: 1;
-        }
-
-        .detail-price {
-            font-size: 24px;
-            font-weight: 900;
-            margin-bottom: 6px;
-            color: var(--text-primary);
-        }
-
-        .detail-title {
-            font-size: 17px;
-            font-weight: 700;
-            margin-bottom: 8px;
-            color: var(--text-primary);
-        }
-
-        .detail-meta {
-            font-size: 12px;
-            color: var(--text-secondary);
-            background: var(--bg-elevated);
-            padding: 8px 12px;
-            border-radius: 10px;
-            margin-bottom: 12px;
-        }
-
-        .detail-desc {
-            font-size: 14px;
-            line-height: 1.5;
-            color: #44403c;
-            white-space: pre-wrap;
-            margin-bottom: 18px;
-        }
-
-        .action-stack {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .btn-full {
-            width: 100%;
-            padding: 13px;
-            border-radius: 14px;
-            font-size: 14px;
-            font-weight: 700;
-            border: none;
-            cursor: pointer;
-        }
-
-        .btn-dark { background: var(--accent); color: var(--accent-text); }
-        .btn-outline { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); }
-        .btn-danger { background: rgba(220, 38, 38, 0.1); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.28); }
-
-        .field { margin-bottom: 12px; }
-        .field label {
-            display: block;
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-bottom: 5px;
-        }
-        .field input, .field select, .field textarea {
-            width: 100%;
-            padding: 11px 12px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: var(--bg-elevated);
-            color: var(--text-primary);
-            font-size: 14px;
-            outline: none;
-        }
-        .field textarea { min-height: 80px; resize: vertical; }
-
-        .upload-trigger {
-            width: 100%;
-            padding: 12px;
-            border-radius: 12px;
-            border: 1px dashed rgba(28, 25, 23, 0.25);
-            background: var(--bg-elevated);
-            color: var(--text-primary);
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .preview-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin-top: 10px;
-        }
-
-        .preview-card {
-            position: relative;
-            aspect-ratio: 1 / 1;
-            border-radius: 10px;
-            overflow: hidden;
-            background: var(--bg-elevated);
-            border: 1px solid var(--border);
-        }
-
-        .preview-card img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .remove-photo-btn {
-            position: absolute;
-            top: 4px;
-            right: 4px;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: rgba(28, 25, 23, 0.8);
-            color: #fffdf9;
-            border: none;
-            font-size: 13px;
-            line-height: 1;
-            cursor: pointer;
-        }
-
-        .agree-row {
-            display: flex;
-            align-items: flex-start;
-            gap: 8px;
-            margin: 12px 0;
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-        .agree-row input { width: 16px; height: 16px; margin-top: 2px; }
-        .agree-row a { color: var(--text-primary); font-weight: 600; text-decoration: underline; }
-
-        .rules-list {
-            font-size: 13px;
-            line-height: 1.55;
-            color: #44403c;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .rules-list b { color: var(--text-primary); }
-
-        .status-msg {
-            grid-column: 1 / -1;
-            text-align: center;
-            padding: 40px 16px;
-            color: var(--text-secondary);
-            font-size: 14px;
-        }
-
-        .report-item {
-            background: var(--bg-elevated);
-            padding: 12px;
-            border-radius: 12px;
-            margin-bottom: 10px;
-            font-size: 13px;
-            color: var(--text-primary);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LOOK — Marketplace</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --sec-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
+      --text: var(--tg-theme-text-color, #09090b);
+      --hint: var(--tg-theme-hint-color, #71717a);
+      --btn: var(--tg-theme-button-color, #111111);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --border: rgba(0, 0, 0, 0.1);
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 16px 16px 84px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .top-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      background: var(--sec-bg);
+      padding: 4px;
+      border-radius: 14px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 9px 6px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--bg);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--sec-bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--btn);
+      color: var(--btn-text);
+      border-color: var(--btn);
+    }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--hint);
+      margin-bottom: 8px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--sec-bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    textarea.input-field {
+      resize: vertical;
+      min-height: 76px;
+      font-family: inherit;
+    }
+
+    .chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--sec-bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .chip-btn:active { transform: scale(0.96); }
+
+    .chip-btn.active {
+      background: var(--btn);
+      color: var(--btn-text);
+      border-color: var(--btn);
+    }
+
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: var(--btn);
+      color: var(--btn-text);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--sec-bg);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+
+    .card-img-wrap {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      background: #e4e4e7;
+    }
+
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .condition-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      backdrop-filter: blur(4px);
+    }
+
+    .views-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      backdrop-filter: blur(4px);
+    }
+
+    .like-btn {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #111;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta {
+      font-size: 12px;
+      color: var(--hint);
+    }
+
+    .card-price {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .empty-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: var(--hint);
+      padding: 36px 12px;
+      font-size: 14px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: flex-end;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 16px 32px;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .close-modal-btn {
+      border: none;
+      background: var(--sec-bg);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .modal-img {
+      width: 100%;
+      aspect-ratio: 4 / 4;
+      object-fit: cover;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      background: var(--sec-bg);
+    }
+
+    .modal-stats {
+      display: flex;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--hint);
+      margin-bottom: 10px;
+    }
+
+    .modal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .tag-pill {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--sec-bg);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text);
+      margin: 12px 0 18px;
+      white-space: pre-line;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .danger-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
 
-    <!-- Плавне приземлення букв LOOK перед відкриттям додатку -->
-    <div class="splash-screen" id="splashScreen">
-        <div class="look-letters" aria-label="LOOK">
-            <span class="look-letter">L</span>
-            <span class="look-letter">O</span>
-            <span class="look-letter">O</span>
-            <span class="look-letter">K</span>
+  <div class="top-tabs">
+    <button class="tab-btn active" data-view="feed-view">Стрічка</button>
+    <button class="tab-btn" data-view="favorites-view">Вибране ❤️</button>
+    <button class="tab-btn" data-view="my-view">Мої речі</button>
+    <button class="tab-btn" data-view="create-view">+ Виставити</button>
+  </div>
+
+  <section id="feed-view" class="view active">
+    <input type="text" id="search-input" class="input-field" placeholder="🔍 Пошук за назвою або кольором..." />
+    <div class="filter-bar" id="feed-filters">
+      <button class="filter-pill active" data-filter="all">Усі</button>
+      <button class="filter-pill" data-filter="new">✨ Нове</button>
+      <button class="filter-pill" data-filter="used">👌 Б/У</button>
+      <button class="filter-pill" data-filter="S">S</button>
+      <button class="filter-pill" data-filter="M">M</button>
+      <button class="filter-pill" data-filter="L">L</button>
+      <button class="filter-pill" data-filter="XL">XL</button>
+    </div>
+    <div id="feed-grid" class="grid"></div>
+  </section>
+
+  <section id="favorites-view" class="view">
+    <div id="favorites-grid" class="grid"></div>
+  </section>
+
+  <section id="my-view" class="view">
+    <div id="my-grid" class="grid"></div>
+  </section>
+
+  <section id="create-view" class="view">
+    <input type="text" id="title-input" class="input-field" placeholder="Назва речі (наприклад, Off-White Hoodie)" />
+    <input type="number" id="price-input" class="input-field" placeholder="Ціна в грн" />
+    <input type="url" id="image-input" class="input-field" placeholder="Посилання на фото (https://...)" />
+    <textarea id="desc-input" class="input-field" placeholder="Опис, заміри або стан (необов'язково)"></textarea>
+
+    <div class="form-group">
+      <label class="form-label">Стан</label>
+      <div class="chips-container" id="condition-group">
+        <button type="button" class="chip-btn active" data-value="new">✨ Нове</button>
+        <button type="button" class="chip-btn" data-value="used">👌 Б/У</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Розмір</label>
+      <div class="chips-container" id="size-group">
+        <button type="button" class="chip-btn" data-value="XS">XS</button>
+        <button type="button" class="chip-btn" data-value="S">S</button>
+        <button type="button" class="chip-btn active" data-value="M">M</button>
+        <button type="button" class="chip-btn" data-value="L">L</button>
+        <button type="button" class="chip-btn" data-value="XL">XL</button>
+        <button type="button" class="chip-btn" data-value="One Size">One Size</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Колір</label>
+      <div class="chips-container" id="color-group">
+        <button type="button" class="chip-btn active" data-value="Чорний">
+          <span class="color-dot" style="background:#111111;"></span>Чорний
+        </button>
+        <button type="button" class="chip-btn" data-value="Білий">
+          <span class="color-dot" style="background:#ffffff;"></span>Білий
+        </button>
+        <button type="button" class="chip-btn" data-value="Сірий">
+          <span class="color-dot" style="background:#8e8e93;"></span>Сірий
+        </button>
+        <button type="button" class="chip-btn" data-value="Бежевий">
+          <span class="color-dot" style="background:#e5d3b3;"></span>Бежевий
+        </button>
+        <button type="button" class="chip-btn" data-value="Синій">
+          <span class="color-dot" style="background:#007aff;"></span>Синій
+        </button>
+        <button type="button" class="chip-btn" data-value="Інший">🎨 Інший</button>
+      </div>
+    </div>
+
+    <button id="publish-btn" class="submit-btn">Опублікувати товар</button>
+  </section>
+
+  <div id="product-modal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong id="modal-price" style="font-size:20px;"></strong>
+        <button class="close-modal-btn" id="close-modal">✕</button>
+      </div>
+      <img id="modal-img" class="modal-img" src="" alt="" />
+      <div class="modal-stats">
+        <span id="modal-views">👁 0 переглядів</span>
+        <span id="modal-likes">❤️ 0 вподобань</span>
+      </div>
+      <h3 id="modal-title" style="margin:0;"></h3>
+      <div class="modal-tags" id="modal-tags"></div>
+      <div class="modal-desc" id="modal-desc"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const tgUser = tg?.initDataUnsafe?.user;
+    const currentUserId = tgUser?.id || 100001;
+    const currentUsername = tgUser?.username || '';
+
+    let allProducts = [];
+    let likedIds = new Set();
+    let viewedInSession = new Set();
+    let activeFeedFilter = 'all';
+    let searchQuery = '';
+
+    const draftListing = {
+      condition: 'new',
+      size: 'M',
+      color: 'Чорний'
+    };
+
+    function getActiveViewId() {
+      return document.querySelector('.view.active')?.id;
+    }
+
+    function renderAllActiveViews() {
+      renderFeed();
+      if (getActiveViewId() === 'favorites-view') renderFavorites();
+      if (getActiveViewId() === 'my-view') renderMyListings();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        const targetId = btn.dataset.view;
+        document.getElementById(targetId).classList.add('active');
+
+        if (targetId === 'favorites-view') renderFavorites();
+        if (targetId === 'my-view') renderMyListings();
+      });
+    });
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      renderFeed();
+    });
+
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        activeFeedFilter = pill.dataset.filter;
+        renderFeed();
+      });
+    });
+
+    function initChipGroup(containerId, field) {
+      const group = document.getElementById(containerId);
+      const buttons = group.querySelectorAll('.chip-btn');
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          draftListing[field] = btn.dataset.value;
+          tg?.HapticFeedback?.selectionChanged();
+        });
+      });
+    }
+
+    initChipGroup('condition-group', 'condition');
+    initChipGroup('size-group', 'size');
+    initChipGroup('color-group', 'color');
+
+    async function loadAppData() {
+      const [{ data: products }, { data: likes }] = await Promise.all([
+        sb.from('products').select('*').order('created_at', { ascending: false }),
+        sb.from('product_likes').select('product_id').eq('user_id', currentUserId)
+      ]);
+
+      allProducts = products || [];
+      likedIds = new Set((likes || []).map(row => String(row.product_id)));
+      renderFeed();
+    }
+
+    async function openProductModal(productId) {
+      const product = allProducts.find(p => String(p.id) === String(productId));
+      if (!product) return;
+
+      if (!viewedInSession.has(String(productId))) {
+        viewedInSession.add(String(productId));
+        product.views_count = (product.views_count || 0) + 1;
+        renderAllActiveViews();
+        await sb.rpc('increment_views', { row_id: product.id });
+      }
+
+      document.getElementById('modal-price').textContent = `${Number(product.price).toLocaleString('uk-UA')} ₴`;
+      document.getElementById('modal-img').src = product.image_url || 'https://via.placeholder.com/400x400?text=LOOK';
+      document.getElementById('modal-views').textContent = `👁 ${product.views_count || 0} переглядів`;
+      document.getElementById('modal-likes').textContent = `❤️ ${product.likes_count || 0} вподобань`;
+      document.getElementById('modal-title').textContent = product.title;
+      document.getElementById('modal-desc').textContent = product.description || 'Продавець не додав опис.';
+
+      const condText = product.condition === 'new' ? '✨ Нове' : '👌 Б/У';
+      document.getElementById('modal-tags').innerHTML = `
+        <span class="tag-pill">${condText}</span>
+        <span class="tag-pill">Розмір: ${product.size || '—'}</span>
+        <span class="tag-pill">Колір: ${product.color || '—'}</span>
+      `;
+
+      const actionsEl = document.getElementById('modal-actions');
+      const isMine = String(product.seller_id) === String(currentUserId);
+
+      if (isMine) {
+        actionsEl.innerHTML = `<button class="danger-btn" id="delete-listing-btn">Видалити оголошення</button>`;
+        document.getElementById('delete-listing-btn').onclick = () => deleteProduct(product.id);
+      } else {
+        actionsEl.innerHTML = `<button class="submit-btn" style="margin:0;" id="contact-seller-btn">Написати продавцю в Telegram</button>`;
+        document.getElementById('contact-seller-btn').onclick = () => {
+          const url = product.seller_username
+            ? `https://t.me/${product.seller_username}`
+            : `tg://user?id=${product.seller_id}`;
+          tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, '_blank');
+        };
+      }
+
+      document.getElementById('product-modal').classList.add('open');
+    }
+
+    document.getElementById('close-modal').addEventListener('click', () => {
+      document.getElementById('product-modal').classList.remove('open');
+    });
+
+    document.getElementById('product-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'product-modal') {
+        document.getElementById('product-modal').classList.remove('open');
+      }
+    });
+
+    async function deleteProduct(productId) {
+      await sb.from('products').delete().eq('id', productId);
+      allProducts = allProducts.filter(p => String(p.id) !== String(productId));
+      document.getElementById('product-modal').classList.remove('open');
+      tg?.HapticFeedback?.notificationOccurred('warning');
+      renderAllActiveViews();
+    }
+
+    function createProductCard(item) {
+      const isLiked = likedIds.has(String(item.id));
+      const condLabel = item.condition === 'new' ? 'Нове' : 'Б/У';
+      const safeImg = item.image_url || 'https://via.placeholder.com/400x500?text=LOOK';
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-img-wrap">
+          <img src="${safeImg}" alt="${item.title}" loading="lazy" />
+          <span class="condition-badge">${condLabel}</span>
+          <span class="views-badge">👁 ${item.views_count || 0}</span>
+          <button class="like-btn" data-id="${item.id}">
+            <span class="heart">${isLiked ? '❤️' : '🤍'}</span>
+            <span class="count">${item.likes_count || 0}</span>
+          </button>
         </div>
-        <div class="look-underline"></div>
-        <div class="splash-sub">market</div>
-    </div>
-
-    <div class="topbar">
-        <div class="brand">
-            <span class="brand-logo">LOOK</span>
-            <span id="adminBadge" class="admin-badge" style="display:none;">ADMIN</span>
+        <div class="card-body">
+          <div class="card-title">${item.title}</div>
+          <div class="card-meta">${item.size || '—'} • ${item.color || '—'}</div>
+          <div class="card-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
         </div>
-        <div class="topbar-actions">
-            <button id="reportsBtn" class="icon-btn" style="display:none;" onclick="openReportsModal()">Скарги</button>
-            <button class="icon-btn" onclick="openRulesModal()">Правила</button>
-            <button class="primary-btn" onclick="openAddModal()">+ Продати</button>
-        </div>
-    </div>
+      `;
 
-    <input type="text" class="search-box" id="searchInput" placeholder="Пошук речей, брендів, міст..." oninput="filterProducts()">
+      card.addEventListener('click', () => openProductModal(item.id));
 
-    <div class="chips" id="ownerChips">
-        <div class="chip active" onclick="setOwnerFilter('all', this)">Усі товари</div>
-        <div class="chip" onclick="setOwnerFilter('mine', this)">Мої оголошення</div>
-    </div>
+      card.querySelector('.like-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleLike(item.id);
+      });
 
-    <div class="chips" id="catChips">
-        <div class="chip active" onclick="setCatFilter('Всі', this)">Всі</div>
-        <div class="chip" onclick="setCatFilter('Одяг', this)">Одяг</div>
-        <div class="chip" onclick="setCatFilter('Взуття', this)">Взуття</div>
-        <div class="chip" onclick="setCatFilter('Аксесуари', this)">Аксесуари</div>
-        <div class="chip" onclick="setCatFilter('Електроніка', this)">Електроніка</div>
-    </div>
+      return card;
+    }
 
-    <div class="grid" id="productGrid">
-        <div class="status-msg">Завантаження каталогу...</div>
-    </div>
+    function renderFeed() {
+      const grid = document.getElementById('feed-grid');
+      grid.innerHTML = '';
 
-    <div class="modal" id="detailModal">
-        <div class="sheet">
-            <div class="sheet-header">
-                <span class="sheet-title">Деталі оголошення</span>
-                <button class="close-btn" onclick="closeModal('detailModal')">&times;</button>
-            </div>
-            <div id="detailContent"></div>
-        </div>
-    </div>
+      const filtered = allProducts.filter(item => {
+        const matchesSearch = !searchQuery ||
+          item.title?.toLowerCase().includes(searchQuery) ||
+          item.color?.toLowerCase().includes(searchQuery);
 
-    <div class="modal" id="addModal">
-        <div class="sheet">
-            <div class="sheet-header">
-                <span class="sheet-title">Нове оголошення</span>
-                <button class="close-btn" onclick="closeModal('addModal')">&times;</button>
-            </div>
-
-            <div class="field">
-                <label>Назва товару *</label>
-                <input type="text" id="itemTitle" placeholder="Наприклад: Худі Oversize, розмір L">
-            </div>
-
-            <div class="field">
-                <label>Ціна (грн) *</label>
-                <input type="number" id="itemPrice" placeholder="2500" min="1">
-            </div>
-
-            <div class="field">
-                <label>Категорія *</label>
-                <select id="itemCategory">
-                    <option value="Одяг">Одяг</option>
-                    <option value="Взуття">Взуття</option>
-                    <option value="Аксесуари">Аксесуари</option>
-                    <option value="Електроніка">Електроніка</option>
-                </select>
-            </div>
-
-            <div class="field">
-                <label>Повний опис (стан, заміри, комплект) *</label>
-                <textarea id="itemDesc" placeholder="Опишіть стан речі, заміри в см, наявність бірок чи коробки..."></textarea>
-            </div>
-
-            <div class="field">
-                <label>Місто *</label>
-                <input type="text" id="itemCity" placeholder="Київ">
-            </div>
-
-            <div class="field">
-                <label id="photoLabel">Фото товару: обрано 0 з 8 (мінімум 1 фото) *</label>
-                <input type="file" id="itemPhoto" accept="image/*" multiple style="display:none;" onchange="handlePhotoSelection(event)">
-                <button type="button" class="upload-trigger" onclick="document.getElementById('itemPhoto').click()">
-                    Обрати або додати фото (від 1 до 8)
-                </button>
-                <div class="preview-grid" id="photoPreviewGrid"></div>
-            </div>
-
-            <div class="agree-row">
-                <input type="checkbox" id="agreeRules">
-                <span>Я підтверджую, що товар не містить заборонених предметів чи фото, і погоджуюся з <a href="#" onclick="openRulesModal(); return false;">Правилами платформи</a>.</span>
-            </div>
-
-            <button class="btn-full btn-dark" id="publishBtn" onclick="publishProduct()">Опублікувати для всіх</button>
-        </div>
-    </div>
-
-    <div class="modal" id="rulesModal">
-        <div class="sheet">
-            <div class="sheet-header">
-                <span class="sheet-title">Правила платформи</span>
-                <button class="close-btn" onclick="closeModal('rulesModal')">&times;</button>
-            </div>
-            <div class="rules-list">
-                <p><b>1. Статус платформи:</b> Додаток є інформаційним майданчиком. Продавці несуть повну відповідальність за достовірність опису, наявність та якість товару.</p>
-                <p><b>2. Заборонені товари та слова:</b> Суворо заборонено публікувати зброю, наркотичні чи психотропні речовини, лікарські препарати, підроблені документи, банківські картки, а також відвертий шахрайський контент або спам.</p>
-                <p><b>3. Вимоги до фото:</b> Дозволено від 1 до 8 фото на товар. Заборонено завантажувати чужі фото з інтернету під виглядом власних речей, матеріали 18+, сцени насильства, шок-контент або зображення з рекламою сторонніх ресурсів.</p>
-                <p><b>4. Модерація та санкції:</b> Адміністрація має право без попередження видалити будь-яке оголошення, що порушує правила або викликає обґрунтовані скарги користувачів.</p>
-                <p><b>5. Безпечні угоди:</b> Рекомендуємо перевіряти товар при отриманні (накладений платіж) та не переказувати повну передоплату незнайомим продавцям без перевірки репутації.</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal" id="reportsModal">
-        <div class="sheet">
-            <div class="sheet-header">
-                <span class="sheet-title">Скарги користувачів</span>
-                <button class="close-btn" onclick="closeModal('reportsModal')">&times;</button>
-            </div>
-            <div id="reportsList">Завантаження...</div>
-        </div>
-    </div>
-
-    <script>
-        const SUPABASE_URL = 'https://lksttsigopvrluhonstt.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_8RNGFOcxuDolMvFfP0A1mQ_NyQE98Ij';
-        const ADMIN_USERNAME = 'grom_7777_77';
-        const MIN_PHOTOS = 1;
-        const MAX_PHOTOS = 8;
-
-        const BANNED_WORDS = [
-            'нарко', 'меф', 'амф', 'шишки', 'гашиш', 'закладки', 'клад',
-            'зброя', 'пістолет', 'патрони', 'граната',
-            'казино', 'ставки', 'дроп', 'обнал', 'фальш', 'порно', '18+',
-            'http://', 'https://', 't.me/'
-        ];
-
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-        tg.ready();
-        if (tg.setHeaderColor) tg.setHeaderColor('#f6f2ea');
-        if (tg.setBackgroundColor) tg.setBackgroundColor('#f6f2ea');
-
-        const user = tg.initDataUnsafe?.user;
-        const currentUserId = user?.id ? String(user.id) : 'guest_' + Math.floor(Math.random() * 10000);
-        const currentUserName = user?.first_name || 'Користувач';
-        const currentUsername = user?.username ? `@${user.username}` : '';
-        const cleanUsername = (user?.username || '').toLowerCase();
-        const isAdmin = cleanUsername === ADMIN_USERNAME.toLowerCase();
-
-        if (isAdmin) {
-            document.getElementById('adminBadge').style.display = 'inline-block';
-            document.getElementById('reportsBtn').style.display = 'inline-block';
+        if (!matchesSearch) return false;
+        if (activeFeedFilter === 'all') return true;
+        if (activeFeedFilter === 'new' || activeFeedFilter === 'used') {
+          return item.condition === activeFeedFilter;
         }
-
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        let allProducts = [];
-        let ownerFilter = 'all';
-        let catFilter = 'Всі';
-        let selectedFiles = [];
-        let activeDetailPhotos = [];
-        let activePhotoIndex = 0;
-
-        function hideSplash() {
-            const splash = document.getElementById('splashScreen');
-            if (splash) splash.classList.add('hidden');
-        }
-
-        function getProductPhotos(item) {
-            if (Array.isArray(item.images) && item.images.length > 0) {
-                return item.images;
-            }
-            return item.image_url ? [item.image_url] : [];
-        }
-
-        async function loadProducts(isInitial = false) {
-            const grid = document.getElementById('productGrid');
-            const startTime = Date.now();
-
-            const { data, error } = await supabaseClient
-                .from('products')
-                .select('*')
-                .order('created_at', { ascending: false });
-
-            if (error) {
-                grid.innerHTML = `<div class="status-msg">Помилка завантаження: ${escapeHtml(error.message)}</div>`;
-            } else {
-                allProducts = data || [];
-                filterProducts();
-            }
-
-            if (isInitial) {
-                const elapsed = Date.now() - startTime;
-                const minDisplay = 1350;
-                setTimeout(hideSplash, Math.max(0, minDisplay - elapsed));
-            }
-        }
-
-        function renderProducts(items) {
-            const grid = document.getElementById('productGrid');
-            grid.innerHTML = '';
-
-            if (!items.length) {
-                grid.innerHTML = '<div class="status-msg">Поки немає оголошень. Натисніть «+ Продати», щоб виставити першу річ.</div>';
-                return;
-            }
-
-            items.forEach((item, index) => {
-                const isMine = String(item.owner_id) === currentUserId;
-                const photos = getProductPhotos(item);
-                const mainPhoto = photos[0] || item.image_url || '';
-
-                const card = document.createElement('div');
-                card.className = 'card';
-                card.style.animationDelay = `${Math.min(index * 40, 300)}ms`;
-                card.onclick = () => openProductDetail(item);
-
-                card.innerHTML = `
-                    <div class="card-img-wrap">
-                        ${isMine ? '<span class="tag-mine">Моє</span>' : ''}
-                        ${photos.length > 1 ? `<span class="tag-count">1/${photos.length} фото</span>` : ''}
-                        <img src="${mainPhoto}" alt="${escapeHtml(item.title)}" loading="lazy">
-                    </div>
-                    <div class="card-info">
-                        <div class="card-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
-                        <div class="card-title">${escapeHtml(item.title)}</div>
-                        <div class="card-sub">${escapeHtml(item.city)} • ${escapeHtml(item.category)}</div>
-                    </div>
-                `;
-                grid.appendChild(card);
-            });
-        }
-
-        function openProductDetail(item) {
-            const isMine = String(item.owner_id) === currentUserId;
-            const canDelete = isMine || isAdmin;
-            activeDetailPhotos = getProductPhotos(item);
-            activePhotoIndex = 0;
-
-            const sellerContact = item.seller_username
-                ? `<button class="btn-full btn-dark" onclick="contactSeller('${item.seller_username}')">Написати продавцю (${escapeHtml(item.seller_username)})</button>`
-                : `<button class="btn-full btn-dark" onclick="tg.showAlert('У продавця не вказаний @username у Telegram.')">Продавець: ${escapeHtml(item.seller_name)}</button>`;
-
-            const thumbsHtml = activeDetailPhotos.length > 1
-                ? `<div class="thumbs-row" id="detailThumbs">
-                    ${activeDetailPhotos.map((url, idx) => `
-                        <img src="${url}" class="thumb-item ${idx === 0 ? 'active' : ''}" onclick="setDetailPhoto(${idx})" alt="Фото ${idx + 1}">
-                    `).join('')}
-                   </div>`
-                : '';
-
-            const navButtonsHtml = activeDetailPhotos.length > 1
-                ? `<button class="gallery-nav gallery-prev" onclick="changeDetailPhoto(-1)">&#8249;</button>
-                   <button class="gallery-nav gallery-next" onclick="changeDetailPhoto(1)">&#8250;</button>`
-                : '';
-
-            document.getElementById('detailContent').innerHTML = `
-                <div class="gallery-wrap">
-                    <img id="detailMainImg" class="detail-img" src="${activeDetailPhotos[0] || ''}" alt="${escapeHtml(item.title)}">
-                    ${navButtonsHtml}
-                </div>
-                ${thumbsHtml}
-                <div class="detail-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
-                <div class="detail-title">${escapeHtml(item.title)}</div>
-                <div class="detail-meta">
-                    Категорія: <b>${escapeHtml(item.category)}</b> • Місто: <b>${escapeHtml(item.city)}</b> • Фото: <b>${activeDetailPhotos.length}</b><br>
-                    Продавець: <b>${escapeHtml(item.seller_name)}</b> ${escapeHtml(item.seller_username || '')}
-                </div>
-                <div class="detail-desc">${escapeHtml(item.description || 'Опис не вказано')}</div>
-                <div class="action-stack">
-                    ${!isMine ? sellerContact : ''}
-                    ${!isMine ? `<button class="btn-full btn-outline" onclick="reportProduct(${item.id}, '${escapeJs(item.title)}')">Поскаржитися на оголошення</button>` : ''}
-                    ${canDelete ? `<button class="btn-full btn-danger" onclick="deleteProduct(${item.id})">${isAdmin && !isMine ? 'Видалити (Права Адміна)' : 'Видалити моє оголошення'}</button>` : ''}
-                </div>
-            `;
-
-            document.getElementById('detailModal').classList.add('open');
-        }
-
-        function setDetailPhoto(index) {
-            if (!activeDetailPhotos.length) return;
-            activePhotoIndex = (index + activeDetailPhotos.length) % activeDetailPhotos.length;
-            const img = document.getElementById('detailMainImg');
-            if (img) img.src = activeDetailPhotos[activePhotoIndex];
-
-            document.querySelectorAll('#detailThumbs .thumb-item').forEach((el, idx) => {
-                el.classList.toggle('active', idx === activePhotoIndex);
-            });
-        }
-
-        function changeDetailPhoto(delta) {
-            setDetailPhoto(activePhotoIndex + delta);
-        }
-
-        function contactSeller(username) {
-            const clean = username.replace('@', '');
-            if (tg.openTelegramLink) {
-                tg.openTelegramLink(`https://t.me/${clean}`);
-            } else {
-                window.open(`https://t.me/${clean}`, '_blank');
-            }
-        }
-
-        async function reportProduct(productId, title) {
-            const reason = prompt('Вкажіть причину скарги (наприклад: шахрайство, підробка, заборонений товар, неадекватне фото):');
-            if (!reason || !reason.trim()) return;
-
-            const { error } = await supabaseClient.from('reports').insert([{
-                product_id: productId,
-                product_title: title,
-                reporter_id: currentUserId,
-                reason: reason.trim()
-            }]);
-
-            if (error) {
-                tg.showAlert('Не вдалося надіслати скаргу: ' + error.message);
-            } else {
-                tg.showAlert('Скаргу надіслано адміністратору на перевірку.');
-            }
-        }
-
-        async function deleteProduct(productId) {
-            if (!confirm('Точно видалити це оголошення для всіх користувачів?')) return;
-
-            const { error } = await supabaseClient
-                .from('products')
-                .delete()
-                .eq('id', productId);
-
-            if (error) {
-                tg.showAlert('Помилка видалення: ' + error.message);
-                return;
-            }
-
-            closeModal('detailModal');
-            await loadProducts();
-            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        }
-
-        function compressImage(file, maxWidth = 1280, quality = 0.82) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = event => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        let width = img.width;
-                        let height = img.height;
-
-                        if (width > maxWidth) {
-                            height = Math.round((height * maxWidth) / width);
-                            width = maxWidth;
-                        }
-
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-
-                        canvas.toBlob(blob => {
-                            if (blob) resolve(blob);
-                            else reject(new Error('Не вдалося обробити фото'));
-                        }, 'image/jpeg', quality);
-                    };
-                    img.onerror = () => reject(new Error('Формат фото не підтримується браузером'));
-                    img.src = event.target.result;
-                };
-                reader.onerror = () => reject(new Error('Помилка читання файлу'));
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function handlePhotoSelection(event) {
-            const incoming = Array.from(event.target.files || []);
-            event.target.value = '';
-            if (!incoming.length) return;
-
-            const availableSlots = MAX_PHOTOS - selectedFiles.length;
-            if (availableSlots <= 0) {
-                tg.showAlert(`Максимум ${MAX_PHOTOS} фото на одне оголошення.`);
-                return;
-            }
-
-            if (incoming.length > availableSlots) {
-                tg.showAlert(`Додано ${availableSlots} фото. Максимум — ${MAX_PHOTOS} фото.`);
-            }
-
-            selectedFiles = selectedFiles.concat(incoming.slice(0, availableSlots));
-            renderPhotoPreviews();
-        }
-
-        function removeSelectedPhoto(index) {
-            selectedFiles.splice(index, 1);
-            renderPhotoPreviews();
-        }
-
-        function renderPhotoPreviews() {
-            const grid = document.getElementById('photoPreviewGrid');
-            const label = document.getElementById('photoLabel');
-            label.textContent = `Фото товару: обрано ${selectedFiles.length} з ${MAX_PHOTOS} (мінімум ${MIN_PHOTOS} фото) *`;
-
-            grid.innerHTML = selectedFiles.map((file, idx) => {
-                const url = URL.createObjectURL(file);
-                return `
-                    <div class="preview-card">
-                        <img src="${url}" alt="Фото ${idx + 1}">
-                        <button type="button" class="remove-photo-btn" onclick="removeSelectedPhoto(${idx})">&times;</button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function containsBannedWords(text) {
-            const lower = text.toLowerCase();
-            return BANNED_WORDS.find(word => lower.includes(word));
-        }
-
-        async function publishProduct() {
-            const title = document.getElementById('itemTitle').value.trim();
-            const price = Number(document.getElementById('itemPrice').value);
-            const category = document.getElementById('itemCategory').value;
-            const description = document.getElementById('itemDesc').value.trim();
-            const city = document.getElementById('itemCity').value.trim();
-            const agreed = document.getElementById('agreeRules').checked;
-
-            if (!title || !price || price <= 0 || !city) {
-                tg.showAlert('Заповніть назву, ціну та місто.');
-                return;
-            }
-
-            if (selectedFiles.length < MIN_PHOTOS) {
-                tg.showAlert(`Додайте мінімум ${MIN_PHOTOS} фото товару.`);
-                return;
-            }
-
-            if (selectedFiles.length > MAX_PHOTOS) {
-                tg.showAlert(`Можна завантажити максимум ${MAX_PHOTOS} фото.`);
-                return;
-            }
-
-            if (!agreed) {
-                tg.showAlert('Поставте галочку про згоду з Правилами платформи.');
-                return;
-            }
-
-            const badWord = containsBannedWords(`${title} ${description}`);
-            if (badWord) {
-                tg.showAlert(`Оголошення відхилено: виявлено заборонене слово або посилання («${badWord}»).`);
-                return;
-            }
-
-            const btn = document.getElementById('publishBtn');
-            btn.disabled = true;
-
-            try {
-                const uploadedUrls = [];
-
-                for (let i = 0; i < selectedFiles.length; i++) {
-                    btn.textContent = `Завантаження фото ${i + 1} з ${selectedFiles.length}...`;
-                    const optimizedBlob = await compressImage(selectedFiles[i]);
-                    const fileName = `${Date.now()}_${i}_${Math.random().toString(36).slice(2)}.jpg`;
-
-                    const { error: uploadError } = await supabaseClient.storage
-                        .from('items')
-                        .upload(fileName, optimizedBlob, { contentType: 'image/jpeg' });
-
-                    if (uploadError) throw uploadError;
-
-                    const { data: publicUrlData } = supabaseClient.storage
-                        .from('items')
-                        .getPublicUrl(fileName);
-
-                    uploadedUrls.push(publicUrlData.publicUrl);
-                }
-
-                btn.textContent = 'Публікація...';
-
-                const { error: insertError } = await supabaseClient.from('products').insert([{
-                    owner_id: currentUserId,
-                    seller_name: currentUserName,
-                    seller_username: currentUsername,
-                    title,
-                    description,
-                    price,
-                    category,
-                    city,
-                    image_url: uploadedUrls[0],
-                    images: uploadedUrls
-                }]);
-
-                if (insertError) throw insertError;
-
-                document.getElementById('itemTitle').value = '';
-                document.getElementById('itemPrice').value = '';
-                document.getElementById('itemDesc').value = '';
-                document.getElementById('itemCity').value = '';
-                document.getElementById('itemPhoto').value = '';
-                document.getElementById('agreeRules').checked = false;
-                selectedFiles = [];
-                renderPhotoPreviews();
-
-                closeModal('addModal');
-                await loadProducts();
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-            } catch (err) {
-                tg.showAlert('Помилка публікації: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Опублікувати для всіх';
-            }
-        }
-
-        async function openReportsModal() {
-            document.getElementById('reportsModal').classList.add('open');
-            const box = document.getElementById('reportsList');
-            box.innerHTML = 'Завантаження скарг...';
-
-            const { data, error } = await supabaseClient
-                .from('reports')
-                .select('*')
-                .order('created_at', { ascending: false });
-
-            if (error || !data?.length) {
-                box.innerHTML = '<div class="status-msg">Скарг поки немає.</div>';
-                return;
-            }
-
-            box.innerHTML = data.map(r => `
-                <div class="report-item">
-                    <b>Товар ID #${r.product_id}:</b> ${escapeHtml(r.product_title)}<br>
-                    <b>Причина:</b> ${escapeHtml(r.reason)}<br>
-                    <small style="color:var(--text-secondary)">Від ID: ${escapeHtml(r.reporter_id)}</small>
-                </div>
-            `).join('');
-        }
-
-        function setOwnerFilter(mode, el) {
-            ownerFilter = mode;
-            document.querySelectorAll('#ownerChips .chip').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            filterProducts();
-        }
-
-        function setCatFilter(cat, el) {
-            catFilter = cat;
-            document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            filterProducts();
-        }
-
-        function filterProducts() {
-            const q = document.getElementById('searchInput').value.toLowerCase().trim();
-            const list = allProducts.filter(p => {
-                const okOwner = ownerFilter === 'all' || String(p.owner_id) === currentUserId;
-                const okCat = catFilter === 'Всі' || p.category === catFilter;
-                const okSearch = !q ||
-                    (p.title && p.title.toLowerCase().includes(q)) ||
-                    (p.description && p.description.toLowerCase().includes(q)) ||
-                    (p.city && p.city.toLowerCase().includes(q));
-                return okOwner && okCat && okSearch;
-            });
-            renderProducts(list);
-        }
-
-        function openAddModal() {
-            renderPhotoPreviews();
-            document.getElementById('addModal').classList.add('open');
-        }
-        function openRulesModal() { document.getElementById('rulesModal').classList.add('open'); }
-        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-        function escapeHtml(str) {
-            const d = document.createElement('div');
-            d.textContent = str || '';
-            return d.innerHTML;
-        }
-
-        function escapeJs(str) {
-            return (str || '').replace(/'/g, "\\'");
-        }
-
-        loadProducts(true);
-    </script>
+        return item.size === activeFeedFilter;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="empty-msg">Нічого не знайдено за цими параметрами</div>';
+        return;
+      }
+      filtered.forEach(item => grid.appendChild(createProductCard(item)));
+    }
+
+    function renderFavorites() {
+      const grid = document.getElementById('favorites-grid');
+      grid.innerHTML = '';
+      const favs = allProducts.filter(item => likedIds.has(String(item.id)));
+      if (!favs.length) {
+        grid.innerHTML = '<div class="empty-msg">У вибраному поки порожньо 🤍</div>';
+        return;
+      }
+      favs.forEach(item => grid.appendChild(createProductCard(item)));
+    }
+
+    function renderMyListings() {
+      const grid = document.getElementById('my-grid');
+      grid.innerHTML = '';
+      const mine = allProducts.filter(item => String(item.seller_id) === String(currentUserId));
+      if (!mine.length) {
+        grid.innerHTML = '<div class="empty-msg">Ти ще не виставляв речей. Натисни «+ Виставити»!</div>';
+        return;
+      }
+      mine.forEach(item => grid.appendChild(createProductCard(item)));
+    }
+
+    async function toggleLike(productId) {
+      const product = allProducts.find(p => String(p.id) === String(productId));
+      if (!product) return;
+
+      const wasLiked = likedIds.has(String(productId));
+      tg?.HapticFeedback?.impactOccurred('light');
+
+      if (wasLiked) {
+        likedIds.delete(String(productId));
+        product.likes_count = Math.max(0, (product.likes_count || 0) - 1);
+      } else {
+        likedIds.add(String(productId));
+        product.likes_count = (product.likes_count || 0) + 1;
+      }
+
+      renderAllActiveViews();
+
+      if (wasLiked) {
+        await sb.from('product_likes').delete().match({ user_id: currentUserId, product_id: product.id });
+        await sb.rpc('decrement_likes', { row_id: product.id });
+      } else {
+        await sb.from('product_likes').insert([{ user_id: currentUserId, product_id: product.id }]);
+        await sb.rpc('increment_likes', { row_id: product.id });
+      }
+    }
+
+    document.getElementById('publish-btn').addEventListener('click', async () => {
+      const title = document.getElementById('title-input').value.trim();
+      const price = Number(document.getElementById('price-input').value);
+      const imageUrl = document.getElementById('image-input').value.trim();
+      const description = document.getElementById('desc-input').value.trim();
+
+      if (!title || !price) {
+        alert('Вкажи назву та ціну товару');
+        return;
+      }
+
+      const { data, error } = await sb
+        .from('products')
+        .insert([{
+          title,
+          price,
+          image_url: imageUrl,
+          description,
+          seller_id: currentUserId,
+          seller_username: currentUsername,
+          condition: draftListing.condition,
+          size: draftListing.size,
+          color: draftListing.color,
+          likes_count: 0,
+          views_count: 0
+        }])
+        .select()
+        .single();
+
+      if (error) {
+        alert('Помилка публікації: ' + error.message);
+        return;
+      }
+
+      tg?.HapticFeedback?.notificationOccurred('success');
+      allProducts.unshift(data);
+      document.getElementById('title-input').value = '';
+      document.getElementById('price-input').value = '';
+      document.getElementById('image-input').value = '';
+      document.getElementById('desc-input').value = '';
+
+      document.querySelector('[data-view="my-view"]').click();
+      renderMyListings();
+    });
+
+    loadAppData();
+  </script>
 </body>
 </html>
