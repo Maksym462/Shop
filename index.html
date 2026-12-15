@@ -740,7 +740,7 @@
 
             <div class="field">
                 <label>Назва товару *</label>
-                <input type="text" id="itemTitle" placeholder="Наприклад: Худі Oversize">
+                <input type="text" id="itemTitle" placeholder="Наприклад: Худі">
             </div>
 
             <div class="field">
@@ -750,7 +750,7 @@
 
             <div class="field">
                 <label>Категорія *</label>
-                <select id="itemCategory">
+                <select id="itemCategory" onchange="handleCategoryChange()">
                     <option value="Одяг">Одяг</option>
                     <option value="Взуття">Взуття</option>
                     <option value="Аксесуари">Аксесуари</option>
@@ -766,8 +766,9 @@
                 </div>
             </div>
 
-            <div class="field">
-                <label>Розмір *</label>
+            <!-- Динамічне віконце Розміру залежно від категорії -->
+            <div class="field" id="sizeFieldGroup">
+                <label id="sizeFieldLabel">Розмір *</label>
                 <div class="option-pills" id="sizePills">
                     <button type="button" class="option-pill" data-value="XS" onclick="selectOption('size', 'XS', this)">XS</button>
                     <button type="button" class="option-pill" data-value="S" onclick="selectOption('size', 'S', this)">S</button>
@@ -776,6 +777,7 @@
                     <button type="button" class="option-pill" data-value="XL" onclick="selectOption('size', 'XL', this)">XL</button>
                     <button type="button" class="option-pill" data-value="One Size" onclick="selectOption('size', 'One Size', this)">One Size</button>
                 </div>
+                <input type="text" id="customSizeInput" style="display:none;" placeholder="Введіть розмір">
             </div>
 
             <div class="field">
@@ -887,6 +889,42 @@
             parent.querySelectorAll('.option-pill').forEach(b => b.classList.remove('active'));
             btnEl.classList.add('active');
             tg.HapticFeedback?.selectionChanged();
+        }
+
+        function handleCategoryChange() {
+            const category = document.getElementById('itemCategory').value;
+            const sizeGroup = document.getElementById('sizeFieldGroup');
+            const sizeLabel = document.getElementById('sizeFieldLabel');
+            const sizePills = document.getElementById('sizePills');
+            const customSizeInput = document.getElementById('customSizeInput');
+
+            if (category === 'Одяг') {
+                sizeGroup.style.display = 'block';
+                sizeLabel.textContent = 'Розмір *';
+                sizePills.style.display = 'flex';
+                customSizeInput.style.display = 'none';
+                const activePill = sizePills.querySelector('.option-pill.active');
+                listingOptions.size = activePill ? activePill.dataset.value : 'M';
+            } else if (category === 'Взуття') {
+                sizeGroup.style.display = 'block';
+                sizeLabel.textContent = 'Розмір взуття *';
+                sizePills.style.display = 'none';
+                customSizeInput.style.display = 'block';
+                customSizeInput.placeholder = 'Введіть розмір взуття (наприклад: 42 або 42.5)';
+                listingOptions.size = customSizeInput.value.trim();
+            } else if (category === 'Аксесуари') {
+                sizeGroup.style.display = 'block';
+                sizeLabel.textContent = 'Розмір аксесуара *';
+                sizePills.style.display = 'none';
+                customSizeInput.style.display = 'block';
+                customSizeInput.placeholder = 'Введіть розмір (наприклад: One Size, S/M або заміри)';
+                listingOptions.size = customSizeInput.value.trim();
+            } else {
+                // Електроніка: віконце розміру не з'являється
+                sizeGroup.style.display = 'none';
+                customSizeInput.value = '';
+                listingOptions.size = '';
+            }
         }
 
         function hideSplash() {
@@ -1023,6 +1061,7 @@
             const isLiked = likedIds.has(key);
             const canDelete = isMine || isAdmin;
             const condText = item.condition === 'new' ? 'Нове' : 'Б/У';
+            const sizePart = item.size ? ` • Розмір: <b>${escapeHtml(item.size)}</b>` : '';
 
             activeDetailPhotos = getProductPhotos(item);
             activePhotoIndex = 0;
@@ -1053,7 +1092,7 @@
                 <div class="detail-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
                 <div class="detail-title">${escapeHtml(item.title)}</div>
                 <div class="detail-meta">
-                    Категорія: <b>${escapeHtml(item.category)}</b> • Стан: <b>${condText}</b> • Розмір: <b>${escapeHtml(item.size || '—')}</b><br>
+                    Категорія: <b>${escapeHtml(item.category)}</b> • Стан: <b>${condText}</b>${sizePart}<br>
                     Місто: <b>${escapeHtml(item.city)}</b> • Перегляди: <b>${item.views_count || 0}</b> • Лайки: <b>${item.likes_count || 0}</b><br>
                     Продавець: <b>${escapeHtml(item.seller_name)}</b> ${escapeHtml(item.seller_username || '')}
                 </div>
@@ -1122,6 +1161,7 @@
         }
 
         function openAddModal() {
+            handleCategoryChange();
             document.getElementById('addModal').classList.add('open');
         }
 
@@ -1205,10 +1245,22 @@
             const title = document.getElementById('itemTitle').value.trim();
             const price = Number(document.getElementById('itemPrice').value);
             const category = document.getElementById('itemCategory').value;
+            const customSize = document.getElementById('customSizeInput').value.trim();
             const description = document.getElementById('itemDesc').value.trim();
             const city = document.getElementById('itemCity').value.trim();
             const agreed = document.getElementById('agreeRules').checked;
             const btn = document.getElementById('publishBtn');
+
+            let finalSize = null;
+            if (category === 'Одяг') {
+                finalSize = listingOptions.size;
+            } else if (category === 'Взуття' || category === 'Аксесуари') {
+                if (!customSize) {
+                    tg.showAlert('Вкажіть розмір товару.');
+                    return;
+                }
+                finalSize = customSize;
+            }
 
             if (!title || !price || price <= 0 || !description || !city) {
                 tg.showAlert('Заповніть усі обов\'язкові поля та вкажіть коректну ціну.');
@@ -1225,7 +1277,7 @@
                 return;
             }
 
-            const badWord = checkBannedWords(`${title} ${description}`);
+            const badWord = checkBannedWords(`${title} ${description} ${finalSize || ''}`);
             if (badWord) {
                 tg.showAlert(`Публікацію заблоковано: виявлено заборонене слово або посилання ("${badWord}").`);
                 return;
@@ -1251,7 +1303,7 @@
                         price,
                         category,
                         condition: listingOptions.condition,
-                        size: listingOptions.size,
+                        size: finalSize,
                         description,
                         city,
                         image_url: uploadedUrls[0],
@@ -1268,6 +1320,7 @@
                 closeModal('addModal');
                 document.getElementById('itemTitle').value = '';
                 document.getElementById('itemPrice').value = '';
+                document.getElementById('customSizeInput').value = '';
                 document.getElementById('itemDesc').value = '';
                 document.getElementById('itemCity').value = '';
                 document.getElementById('itemPhoto').value = '';
